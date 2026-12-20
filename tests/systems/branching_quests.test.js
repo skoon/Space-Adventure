@@ -143,7 +143,7 @@ describe('Branching Quests & Factions Integration tests', () => {
         };
 
         mockCombat = {
-            encounterEnemy: jest.fn(),
+            encounterEnemyByName: jest.fn(),
             encounterBoss: jest.fn()
         };
 
@@ -302,19 +302,54 @@ describe('Branching Quests & Factions Integration tests', () => {
             expect(mockState.character.activeQuests['quest_branch_test'].currentStep).toBe(1);
         });
 
-        test('evaluateChoice handles triggerCombat properly', () => {
+        test('evaluateChoice starts the named enemy fight through the combat system', () => {
             acceptQuest('quest_branch_test');
             // Advance to step index 1
             mockState.character.activeQuests['quest_branch_test'].currentStep = 1;
-            
+
             jest.useFakeTimers();
             evaluateChoice('quest_branch_test', 0);
             jest.runAllTimers();
 
-            // Should set state.enemy and change gameState to combat
-            expect(mockState.enemy).toBeDefined();
-            expect(mockState.enemy.name).toBe("Void Corsair Reaver");
-            expect(mockState.gameState).toBe("combat");
+            expect(mockCombat.encounterEnemyByName).toHaveBeenCalledWith("Void Corsair Reaver", { boss: false });
+            expect(mockCombat.encounterBoss).not.toHaveBeenCalled();
+        });
+
+        test('evaluateChoice passes the boss flag along with a named enemy', () => {
+            mockQuestsData.quest_branch_test.steps[1].choices[0].triggerCombat = { enemyName: "Void Corsair Reaver", boss: true };
+            acceptQuest('quest_branch_test');
+            mockState.character.activeQuests['quest_branch_test'].currentStep = 1;
+
+            jest.useFakeTimers();
+            evaluateChoice('quest_branch_test', 0);
+            jest.runAllTimers();
+
+            expect(mockCombat.encounterEnemyByName).toHaveBeenCalledWith("Void Corsair Reaver", { boss: true });
+            expect(mockCombat.encounterBoss).not.toHaveBeenCalled();
+        });
+
+        test('evaluateChoice starts the area boss when a boss trigger names no enemy', () => {
+            mockQuestsData.quest_branch_test.steps[1].choices[0].triggerCombat = { boss: true };
+            acceptQuest('quest_branch_test');
+            mockState.character.activeQuests['quest_branch_test'].currentStep = 1;
+
+            jest.useFakeTimers();
+            evaluateChoice('quest_branch_test', 0);
+            jest.runAllTimers();
+
+            expect(mockCombat.encounterBoss).toHaveBeenCalled();
+            expect(mockCombat.encounterEnemyByName).not.toHaveBeenCalled();
+        });
+
+        test('evaluateChoice throws instead of silently skipping a fight when combat is not wired', () => {
+            initQuests({ ...mockDeps, combat: undefined });
+            acceptQuest('quest_branch_test');
+            mockState.character.activeQuests['quest_branch_test'].currentStep = 1;
+
+            jest.useFakeTimers();
+            evaluateChoice('quest_branch_test', 0);
+
+            expect(() => jest.runAllTimers()).toThrow();
         });
     });
 

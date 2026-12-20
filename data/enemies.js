@@ -17,7 +17,9 @@ export const enemies = [
   { name: "Cryo Drake", hp: 120, attack: 20, defense: 6, locations: ["crio_prime"], drops: ["Alien Crystal", "Titanium Ingot"] },
   // Additional Derelict / Anomaly Enemies
   { name: "Eldritch Shade", hp: 80, attack: 18, defense: 2, locations: ["derelict"], drops: ["Ancient Shard", "Alien Crystal"] },
-  { name: "Security Sentinel", hp: 90, attack: 15, defense: 8, locations: ["derelict"], drops: ["Circuit Board", "Quantum Chip"] }
+  { name: "Security Sentinel", hp: 90, attack: 15, defense: 8, locations: ["derelict"], drops: ["Circuit Board", "Quantum Chip"] },
+  // Story-only: fought in scripted quest fights, never in random encounters (empty locations)
+  { name: "Void Corsair Reaver", hp: 60, attack: 14, defense: 4, locations: [], drops: ["Scrap Metal", "Energy Cell"] }
 ];
 
 export const bosses = [

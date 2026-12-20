@@ -4,7 +4,7 @@
  */
 
 // Import all system modules
-import { initCombat, processStatusEffects, encounterEnemy, encounterBoss, updateCombatUI, playerAttack, playerBlock, playerDodge, useSpecialAbility, endPlayerTurn, enemyTurn, winCombat, triggerCompanionAbility, selectStance, dealStaggerDamage, checkPhaseTransition } from './systems/combat.js';
+import { initCombat, processStatusEffects, encounterEnemy, encounterBoss, encounterEnemyByName, updateCombatUI, playerAttack, playerBlock, playerDodge, useSpecialAbility, endPlayerTurn, enemyTurn, winCombat, triggerCompanionAbility, selectStance, dealStaggerDamage, checkPhaseTransition } from './systems/combat.js';
 import { initQuests, acceptQuest, checkQuestProgress, applyQuestItem } from './systems/quests.js';
 import { initEquipment, getEffectiveStats, equipItem, unequipItem } from './systems/equipment.js';
 import { initCharacter, createCharacter, gainXp, getCharacterAvatar, useHealItem, restartGame } from './systems/character.js';
@@ -201,7 +201,7 @@ function initializeGame() {
   // Initialize Character
   initCharacter({
     ...deps,
-    ui: { addLog, updateUI, showScreen, showLevelUpNotification, hideLevelUpNotification },
+    ui: { addLog, updateUI, showScreen, showLevelUpNotification: wrappedShowLevelUpNotification, hideLevelUpNotification },
     exploration: { simulateExploration: () => { } } // Placeholder
   });
 
@@ -209,7 +209,9 @@ function initializeGame() {
   initQuests({
     ...deps,
     ui: { addLog, updateUI, showVictoryMessage, showSaveMessage, showDialog, showDialogue, hideDialogue, showDialogueRoll, showEpilogueCrawl },
-    companions: { companionInterject }
+    companions: { companionInterject },
+    combat: { encounterEnemyByName, encounterBoss },
+    character: { gainXp }
   });
 
   // Initialize Combat
@@ -259,7 +261,7 @@ function initializeGame() {
   // Re-initialize Character with real simulateExploration
   initCharacter({
     ...deps,
-    ui: { addLog, updateUI, showScreen, showLevelUpNotification, hideLevelUpNotification },
+    ui: { addLog, updateUI, showScreen, showLevelUpNotification: wrappedShowLevelUpNotification, hideLevelUpNotification },
     exploration: { simulateExploration }
   });
 
@@ -315,7 +317,7 @@ function initializeGame() {
     ui: { addLog, updateUI, showScreen, showDerelictScreen, setScene, clearScene },
     character: { gainXp },
     quests: { checkQuestProgress },
-    combat: { encounterEnemy }
+    combat: { encounterEnemy, encounterBoss }
   });
 
   // Initialize Skills
