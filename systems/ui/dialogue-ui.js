@@ -85,36 +85,45 @@ export function initDialogueUI(dependencies) {
 }
 
 /**
+ * Whole-word keyword test (an optional plural "s" is allowed), so short
+ * keywords like "ai" don't match inside "again", "captain" or "corsair".
+ */
+function hasWord(text, keyword) {
+    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|[^a-z0-9])${escaped}s?($|[^a-z0-9])`).test(text);
+}
+
+/**
  * Automatically determine the speaker based on dialogue title and text
  */
 function identifySpeaker(title, text) {
     const combined = `${title} ${text}`.toLowerCase();
     
-    if (combined.includes("vance")) {
+    if (hasWord(combined, "vance")) {
         return { ...NPCS.vance, key: "vance" };
     }
-    if (combined.includes("lyra")) {
+    if (hasWord(combined, "lyra")) {
         return { ...NPCS.lyra, key: "lyra" };
     }
-    if (combined.includes("apex")) {
+    if (hasWord(combined, "apex")) {
         return { ...NPCS.apex, key: "apex" };
     }
-    if (combined.includes("nesta")) {
+    if (hasWord(combined, "nesta")) {
         return { ...NPCS.nesta, key: "nesta" };
     }
-    if (combined.includes("thorne") || combined.includes("elyse")) {
+    if (hasWord(combined, "thorne") || hasWord(combined, "elyse")) {
         return { ...NPCS.thorne, key: "thorne" };
     }
-    if (combined.includes("mercer") || combined.includes("sparky")) {
+    if (hasWord(combined, "mercer") || hasWord(combined, "sparky")) {
         return { ...NPCS.mercer, key: "mercer" };
     }
-    if (combined.includes("delegate") || combined.includes("summit") || combined.includes("assembly") || combined.includes("crucible")) {
+    if (hasWord(combined, "delegate") || hasWord(combined, "summit") || hasWord(combined, "assembly") || hasWord(combined, "crucible")) {
         return { ...NPCS.delegates, key: "delegates" };
     }
-    if (combined.includes("mainframe") || combined.includes("terminal") || combined.includes("encryption") || combined.includes("firewall") || combined.includes("signal")) {
+    if (hasWord(combined, "mainframe") || hasWord(combined, "terminal") || hasWord(combined, "encryption") || hasWord(combined, "firewall") || hasWord(combined, "signal")) {
         return { ...NPCS.terminal, key: "terminal" };
     }
-    if (combined.includes("ai") || combined.includes("computer") || combined.includes("assistant") || combined.includes("s.a.m.")) {
+    if (hasWord(combined, "ai") || hasWord(combined, "computer") || hasWord(combined, "assistant") || hasWord(combined, "s.a.m.")) {
         return { ...NPCS.ai, key: "ai" };
     }
     

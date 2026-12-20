@@ -200,6 +200,25 @@ describe('Derelict System tests', () => {
             expect(mockUi.addLog).toHaveBeenCalledWith(expect.stringContaining('ANOMALY SOURCE DETECTED'));
         });
 
+        test('reaching the boss room throws instead of silently skipping the fight when encounterBoss is not wired', () => {
+            initDerelict({ ...mockDeps, combat: { encounterEnemy: jest.fn() } });
+            startDerelictRun(destination);
+            mockState.derelict.map[2][1] = 4; // Boss room cell
+            mockState.derelict.oxygen = 5;
+
+            expect(() => exploreRoom()).toThrow();
+        });
+
+        test('a corridor ambush throws instead of silently skipping the fight when combat is not wired', () => {
+            initDerelict({ ...mockDeps, combat: undefined });
+            startDerelictRun(destination);
+            mockState.derelict.map[2][1] = 0; // Corridor
+            mockState.derelict.oxygen = 5;
+            jest.spyOn(Math, 'random').mockReturnValue(0.1); // Ambush roll (< 0.15)
+
+            expect(() => exploreRoom()).toThrow();
+        });
+
         test('cannot explore further once boss is defeated', () => {
             startDerelictRun(destination);
             // Move player to (1, 2) which has map value 0 (non-airlock)

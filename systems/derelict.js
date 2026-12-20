@@ -284,10 +284,8 @@ function triggerCombat() {
     state.currentLocation = "derelict";
     
     // We encounter enemy using standard combat system
-    if (deps.combat && deps.combat.encounterEnemy) {
-        addLog("⚠️ Hostiles detected!");
-        deps.combat.encounterEnemy();
-    }
+    addLog("⚠️ Hostiles detected!");
+    deps.combat.encounterEnemy();
     
     // Restore location
     state.currentLocation = originalLocation;
@@ -297,10 +295,8 @@ function triggerBossCombat() {
     const originalLocation = state.currentLocation;
     state.currentLocation = "derelict";
     
-    if (deps.combat && deps.combat.encounterBoss) {
-        addLog("🚨 WARNING: ANOMALY SOURCE DETECTED! You have entered the central chamber!");
-        deps.combat.encounterBoss();
-    }
+    addLog("🚨 WARNING: ANOMALY SOURCE DETECTED! You have entered the central chamber!");
+    deps.combat.encounterBoss();
     
     state.currentLocation = originalLocation;
 }

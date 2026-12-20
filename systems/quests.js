@@ -792,49 +792,10 @@ export function evaluateChoice(questId, choiceIndex) {
         // Trigger combat if specified
         if (triggerCombatData) {
             setTimeout(() => {
-                if (triggerCombatData.boss && deps.combat && deps.combat.encounterBoss) {
+                if (triggerCombatData.boss && !triggerCombatData.enemyName) {
                     deps.combat.encounterBoss();
-                } else if (deps.combat && deps.combat.encounterEnemy) {
-                    const enemyTemplate = deps.data.enemies.find(e => e.name === triggerCombatData.enemyName) || 
-                                          deps.data.bosses.find(b => b.name === triggerCombatData.enemyName);
-                    
-                    if (enemyTemplate) {
-                        const difficulty = deps.settings?.getDifficulty() || { enemyHpModifier: 1.0, enemyDmgModifier: 1.0 };
-                        const levelScale = 1 + ((state.character.level - 1) * 0.28);
-                        const loc = state.currentLocation && deps.data.locations ? deps.data.locations[state.currentLocation] : null;
-                        const hazardLevel = loc && loc.hazardLevel !== undefined ? loc.hazardLevel : 1;
-                        const hazardScale = loc ? 1 + (hazardLevel - 1) * 0.18 : 1.0;
-                        const finalScale = levelScale * hazardScale;
-
-                        const enemy = { 
-                            ...enemyTemplate,
-                            hp: Math.floor(enemyTemplate.hp * difficulty.enemyHpModifier * finalScale),
-                            attack: Math.floor(enemyTemplate.attack * difficulty.enemyDmgModifier * finalScale),
-                            maxHp: Math.floor(enemyTemplate.hp * difficulty.enemyHpModifier * finalScale),
-                            defense: Math.floor((enemyTemplate.defense || 0) * finalScale),
-                            breakMax: Math.floor(enemyTemplate.hp * difficulty.enemyHpModifier * finalScale * 0.5)
-                        };
-                        enemy.breakCurrent = enemy.breakMax;
-                        if (triggerCombatData.boss) {
-                            enemy.isBoss = true;
-                        }
-                        state.enemy = enemy;
-                        state.character.ap = state.character.maxAp || 3;
-                        state.companionCooldown = 0;
-                        state.playerStatusEffects = [];
-                        state.enemyStatusEffects = [];
-                        state.gameState = "combat";
-                        
-                        if (deps.ui && deps.ui.showScreen) {
-                            deps.ui.showScreen("combat");
-                        }
-                        if (deps.combat && deps.combat.updateCombatUI) {
-                            deps.combat.updateCombatUI();
-                        }
-                        addLog(`⚔️ COMBAT TRIGGERED: You are fighting ${state.enemy.name}!`);
-                    } else {
-                        deps.combat.encounterEnemy();
-                    }
+                } else {
+                    deps.combat.encounterEnemyByName(triggerCombatData.enemyName, { boss: !!triggerCombatData.boss });
                 }
             }, 150);
         }

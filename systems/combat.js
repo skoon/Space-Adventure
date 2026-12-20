@@ -86,7 +86,7 @@ export function processStatusEffects() {
         if (state.enemy && effect.type === 'poison') {
             state.enemy.hp -= effect.damage;
             addLog(`☠️ ${state.enemy.name} takes ${effect.damage} poison damage!`);
-        } else if (state.enemy && effect.type === 'burn') {
+        } else if (state.enemy && (effect.type === 'burn' || effect.type === 'burning')) {
             state.enemy.hp -= effect.damage;
             addLog(`🔥 ${state.enemy.name} takes ${effect.damage} burn damage!`);
         }
@@ -124,28 +124,30 @@ export function processStatusEffects() {
         duration: effect.duration - 1
     })).filter(effect => effect.duration > 0);
 
+    const wasBroken = state.enemyStatusEffects.some(e => e.type === "broken");
     state.enemyStatusEffects = state.enemyStatusEffects.map(effect => ({
         ...effect,
         duration: effect.duration - 1
     })).filter(effect => effect.duration > 0);
+
+    // The Break gauge stays empty while Broken and refills once the enemy recovers
+    if (wasBroken && state.enemy && !state.enemyStatusEffects.some(e => e.type === "broken")) {
+        state.enemy.breakCurrent = state.enemy.breakMax;
+        addLog(`🛡️ ${state.enemy.name} recovers its posture! Break gauge restored.`);
+    }
+}
+
+function getDifficultyModifiers() {
+    return getDifficulty ? getDifficulty() : { enemyHpModifier: 1.0, enemyDmgModifier: 1.0 };
 }
 
 /**
- * Encounter a random enemy and start combat
+ * Copy a regular enemy template, scaled by player level, location hazard and difficulty
  */
-export function encounterEnemy() {
-    // Filter enemies by current location if property exists
-    let availableEnemies = enemies;
-    if (state.currentLocation) {
-        availableEnemies = enemies.filter(e => !e.locations || e.locations.includes(state.currentLocation));
-    }
+function scaleEnemy(template) {
+    const difficulty = getDifficultyModifiers();
+    const enemy = { ...template };
 
-    // Fallback if no specific enemies found (shouldn't happen with good data)
-    if (availableEnemies.length === 0) availableEnemies = enemies;
-
-    const difficulty = getDifficulty ? getDifficulty() : { enemyHpModifier: 1.0, enemyDmgModifier: 1.0 };
-    const randomEnemy = { ...availableEnemies[Math.floor(Math.random() * availableEnemies.length)] };
-    
     // Apply level scaling and difficulty modifiers
     const levelScale = 1 + ((state.character.level - 1) * 0.28);
     const loc = state.currentLocation && locations ? locations[state.currentLocation] : null;
@@ -154,14 +156,57 @@ export function encounterEnemy() {
     const finalScale = levelScale * hazardScale;
 
     const hpRandomness = 0.8 + Math.random() * 0.4; // Variance
-    randomEnemy.hp = Math.floor(randomEnemy.hp * hpRandomness * difficulty.enemyHpModifier * finalScale);
-    randomEnemy.maxHp = randomEnemy.hp;
-    randomEnemy.attack = Math.floor(randomEnemy.attack * difficulty.enemyDmgModifier * finalScale);
-    randomEnemy.defense = Math.floor((randomEnemy.defense || 0) * finalScale);
+    enemy.hp = Math.floor(enemy.hp * hpRandomness * difficulty.enemyHpModifier * finalScale);
+    enemy.maxHp = enemy.hp;
+    enemy.attack = Math.floor(enemy.attack * difficulty.enemyDmgModifier * finalScale);
+    enemy.defense = Math.floor((enemy.defense || 0) * finalScale);
 
-    randomEnemy.breakMax = Math.floor(randomEnemy.hp * 0.5);
-    randomEnemy.breakCurrent = randomEnemy.breakMax;
-    state.enemy = randomEnemy;
+    enemy.breakMax = Math.floor(enemy.hp * 0.5);
+    enemy.breakCurrent = enemy.breakMax;
+    return enemy;
+}
+
+/**
+ * Copy a template as a boss, scaled by player level and difficulty
+ */
+function scaleBoss(template) {
+    const difficulty = getDifficultyModifiers();
+    const boss = { ...template, isBoss: true, currentPhase: 0 };
+
+    // Apply level scaling and difficulty modifiers
+    const levelScale = 1 + ((state.character.level - 1) * 0.15);
+    const hpRandomness = 0.9 + Math.random() * 0.2; // Less variance for bosses
+    boss.hp = Math.floor(boss.hp * hpRandomness * difficulty.enemyHpModifier * levelScale);
+    boss.maxHp = boss.hp;
+    boss.attack = Math.floor(boss.attack * difficulty.enemyDmgModifier * levelScale);
+
+    boss.breakMax = Math.floor(boss.hp * 0.6);
+    boss.breakCurrent = boss.breakMax;
+    return boss;
+}
+
+// Viewscreen art is keyed by enemy `name` for regular enemies and by `id` for bosses
+function enemyScene(enemy) {
+    return { kind: 'enemy', id: enemy.name, label: enemy.name, sub: `HP ${enemy.hp}/${enemy.maxHp}` };
+}
+
+function bossScene(boss) {
+    return { kind: 'boss', id: boss.id, label: boss.name, sub: `HP ${boss.hp}/${boss.maxHp}`, emoji: '💀' };
+}
+
+function enemyIntro(enemy) {
+    return `You encountered a ${enemy.name}!`;
+}
+
+function bossIntro(boss) {
+    return `⚠️ WARNING: YOU HAVE ENCOUNTERED THE AREA BOSS, ${boss.name.toUpperCase()}!`;
+}
+
+/**
+ * Shared combat setup for every encounter entry point: resets per-fight state and shows the combat screen
+ */
+function startCombat(enemy, scene, introMessage) {
+    state.enemy = enemy;
     state.combatStance = "Neutral";
     state.targetLockStacks = 0;
     state.character.ap = state.character.maxAp || 3;
@@ -180,9 +225,27 @@ export function encounterEnemy() {
     state.gameState = "combat";
     eventEmitter.emit("combatStart");
     showScreen("combat");
-    if (setScene) setScene({ kind: 'enemy', id: state.enemy.name, label: state.enemy.name, sub: `HP ${state.enemy.hp}/${state.enemy.maxHp}` });
+    if (setScene) setScene(scene);
     updateCombatUI();
-    addLog(`You encountered a ${state.enemy.name}!`);
+    addLog(introMessage);
+}
+
+/**
+ * Encounter a random enemy and start combat
+ */
+export function encounterEnemy() {
+    // Filter enemies by current location if property exists
+    let availableEnemies = enemies;
+    if (state.currentLocation) {
+        availableEnemies = enemies.filter(e => !e.locations || e.locations.includes(state.currentLocation));
+    }
+
+    // Fallback if no specific enemies found (shouldn't happen with good data)
+    if (availableEnemies.length === 0) availableEnemies = enemies;
+
+    const template = availableEnemies[Math.floor(Math.random() * availableEnemies.length)];
+    const enemy = scaleEnemy(template);
+    startCombat(enemy, enemyScene(enemy), enemyIntro(enemy));
 }
 
 /**
@@ -199,7 +262,6 @@ export function encounterBoss() {
         return;
     }
 
-    const difficulty = getDifficulty ? getDifficulty() : { enemyHpModifier: 1.0, enemyDmgModifier: 1.0 };
     const bossTemplate = availableBosses[Math.floor(Math.random() * availableBosses.length)];
     const boss = { ...bossTemplate, isBoss: true, currentPhase: 0 };
     
@@ -260,6 +322,24 @@ export function getPlayerDamageType() {
         return "Cryo";
     }
     return "Physical";
+}
+
+/**
+ * Enemy defense after Melted (-5) and defenseBreak shred, floored at 0.
+ * Multiple defenseBreak effects don't stack; the strongest one applies.
+ */
+export function getEffectiveEnemyDefense() {
+    const meltedReduction = state.enemyStatusEffects.some(e => e.type === "melted") ? 5 : 0;
+    const shredValues = state.enemyStatusEffects
+        .filter(e => e.type === "defenseBreak")
+        .map(e => {
+            if (typeof e.value !== "number") {
+                throw new Error(`Enemy defenseBreak status has no numeric value: ${JSON.stringify(e)}`);
+            }
+            return e.value;
+        });
+    const shredReduction = shredValues.length > 0 ? Math.max(...shredValues) : 0;
+    return Math.max(0, state.enemy.defense - meltedReduction - shredReduction);
 }
 
 /**
@@ -766,7 +846,26 @@ export function updateCombatUI() {
                 });
             }
         }
-        
+        // Specialization actives are available to every role
+        if (hasSpecialization('spec_overdrive_strikes')) {
+            activeSkills.push({
+                id: 'spec_overdrive_strikes',
+                name: '💥 Overdrive Strikes',
+                ap: 2,
+                energy: hasOvercharge ? 20 : 30,
+                action: 'useOverdriveStrikes'
+            });
+        }
+        if (hasSpecialization('spec_system_override')) {
+            activeSkills.push({
+                id: 'spec_system_override',
+                name: '📡 System Override',
+                ap: 2,
+                energy: hasOvercharge ? 30 : 40,
+                action: 'useSystemOverride'
+            });
+        }
+
         activeSkills.forEach(skill => {
             const hasEnergy = currentEnergy >= skill.energy;
             const hasAp = state.character.ap >= skill.ap;
@@ -876,10 +975,8 @@ export function playerAttack() {
     const stats = getEffectiveStats();
     const passiveAttack = getPassiveBonus('attack');
     
-    // Melted status reduces enemy defense
-    const isMelted = state.enemyStatusEffects.some(e => e.type === "melted");
-    const enemyDefense = Math.max(0, state.enemy.defense - (isMelted ? 5 : 0));
-    
+    const enemyDefense = getEffectiveEnemyDefense();
+
     let baseDamage = Math.max(1, (stats.attack + passiveAttack) - enemyDefense);
     const dmgType = getPlayerDamageType();
     
@@ -1096,8 +1193,7 @@ export function useSpecialAbility() {
     const stats = getEffectiveStats();
     const effectiveAttack = stats.attack + getPassiveBonus('attack');
 
-    const isMelted = state.enemyStatusEffects.some(e => e.type === "melted");
-    const enemyDefense = Math.max(0, state.enemy.defense - (isMelted ? 5 : 0));
+    const enemyDefense = getEffectiveEnemyDefense();
     const isShadow = state.combatStance === "Shadow";
 
     if (state.character.role === "Warrior") {
@@ -2074,10 +2170,9 @@ export function useAcidSpray() {
     let effectiveAttack = stats.attack + getPassiveBonus('attack');
     
     const plasmaMult = getPassiveBonus('plasmaDmgMultiplier') || 0;
-    
-    const isMelted = state.enemyStatusEffects.some(e => e.type === "melted");
-    const enemyDefense = Math.max(0, state.enemy.defense - (isMelted ? 5 : 0));
-    
+
+    const enemyDefense = getEffectiveEnemyDefense();
+
     let baseDamage = Math.max(0, effectiveAttack - enemyDefense);
     baseDamage = calculateDamageAndApplyCombos(baseDamage, "Plasma");
     
@@ -2167,9 +2262,8 @@ export function useOverdriveStrikes() {
 
     const stats = getEffectiveStats();
     const effectiveAttack = stats.attack + getPassiveBonus('attack');
-    const isMelted = state.enemyStatusEffects.some(e => e.type === "melted");
-    const enemyDefense = Math.max(0, state.enemy.defense - (isMelted ? 5 : 0));
-    
+    const enemyDefense = getEffectiveEnemyDefense();
+
     let baseDamage = Math.max(0, effectiveAttack - enemyDefense);
     baseDamage = calculateDamageAndApplyCombos(baseDamage, "Physical");
     
