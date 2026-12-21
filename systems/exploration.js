@@ -9,6 +9,7 @@ let state;
 // Dependencies
 let addLog, updateUI;
 let events;
+let quests;
 
 /**
  * Initialize the exploration module with required dependencies
@@ -23,6 +24,9 @@ export function initExploration(deps) {
 
     // New Events Module
     events = deps.events;
+
+    // A quest fight waiting at this planet takes the place of the random event
+    quests = deps.quests;
 }
 
 /**
@@ -35,8 +39,15 @@ export function simulateExploration() {
         // Ensure we are still exploring (e.g., haven't entered combat or traveled)
         if (state.gameState !== "exploring") return;
 
-        // Use the new events system
         const locationId = state.currentLocation;
+        const pending = quests.getPendingEncounter(locationId);
+        if (pending) {
+            quests.offerEncounter(pending.questId);
+            updateUI();
+            return;
+        }
+
+        // Use the new events system
         const event = events.generateRandomEvent(locationId);
         events.handleEvent(event);
 

@@ -1,4 +1,5 @@
 import {
+    CYBERNETICS_CONFIG,
     initCybernetics,
     installImplant,
     uninstallImplant,
@@ -10,21 +11,11 @@ import {
     MODS
 } from '../../systems/cybernetics.js';
 
-import {
-    initCombat,
-    playerAttack,
-    enemyTurn,
-    encounterEnemy,
-    processStatusEffects
-} from '../../systems/combat.js';
-
 import { initSkills, getPassiveBonus } from '../../systems/skills.js';
 
 // Mock dependencies
 const mockLog = jest.fn();
 const mockUpdateUI = jest.fn();
-const mockUpdateCombatLog = jest.fn();
-const mockUpdateCombatUI = jest.fn();
 
 const mockState = {
     character: {
@@ -52,29 +43,13 @@ const mockState = {
         'Crit Mod Chip', 'Shield Mod Chip', 'HP Mod Chip', 'Energy Mod Chip', 'Dodge Mod Chip',
         'Crit Mod Chip', 'Crit Mod Chip', 'Crit Mod Chip'
     ],
-    enemy: null,
-    playerStatusEffects: [],
-    enemyStatusEffects: [],
     gameState: 'exploring',
     currentLocation: 'terra_prime'
 };
 
-const mockCombatElements = {
-    playerName: {}, playerHp: {}, playerMaxHp: {}, playerAtk: {}, playerDef: {},
-    playerEnergy: {}, playerMaxEnergy: {}, playerHpBar: { style: {} }, playerEnergyBar: { style: {} },
-    playerStatusEffects: { innerHTML: '', appendChild: jest.fn() }, playerAvatar: {},
-    enemyName: {}, enemyHp: {}, enemyMaxHp: {}, enemyAtk: {}, enemyDef: {}, enemyHpBar: { style: {} },
-    combatLog: {}
-};
-
 const mockUiDeps = {
     addLog: mockLog,
-    updateUI: mockUpdateUI,
-    updateCombatLog: mockUpdateCombatLog,
-    showScreen: jest.fn(),
-    getStatusEffectIcon: jest.fn().mockReturnValue('ICON'),
-    showVictoryMessage: jest.fn(),
-    showDialog: jest.fn()
+    updateUI: mockUpdateUI
 };
 
 describe('Advanced Cybernetic Modding & Instability', () => {
@@ -99,9 +74,6 @@ describe('Advanced Cybernetic Modding & Instability', () => {
             'Crit Mod Chip', 'Crit Mod Chip', 'Crit Mod Chip'
         ];
         mockState.gameState = 'exploring';
-        mockState.enemy = null;
-        mockState.playerStatusEffects = [];
-        mockState.enemyStatusEffects = [];
 
         initCybernetics({
             state: mockState,
@@ -111,32 +83,6 @@ describe('Advanced Cybernetic Modding & Instability', () => {
         initSkills({
             state: mockState,
             ui: mockUiDeps
-        });
-
-        initCombat({
-            state: mockState,
-            data: {
-                enemies: [{ name: 'Space Raider', hp: 50, attack: 20, defense: 2, locations: ['terra_prime'] }],
-                bosses: []
-            },
-            dom: { combatElements: mockCombatElements },
-            ui: mockUiDeps,
-            equipment: {
-                getEffectiveStats: () => ({ attack: 10, defense: 5 })
-            },
-            character: {
-                getCharacterAvatar: () => 'AVATAR',
-                gainXp: jest.fn()
-            },
-            quests: {
-                checkQuestProgress: jest.fn()
-            },
-            exploration: {
-                simulateExploration: jest.fn()
-            },
-            settings: {
-                getDifficulty: () => ({ enemyHpModifier: 1.0, enemyDmgModifier: 1.0 })
-            }
         });
     });
 
@@ -174,7 +120,8 @@ describe('Advanced Cybernetic Modding & Instability', () => {
         expect(mockState.character.credits).toBe(240); // 500 - 250 (implant) - 10 (extraction fee)
     });
 
-    test('exceeding safe instability limit triggers Turn-Start feedback glitches', () => {
+    // The glitch roll itself is the combat engine's (tests/systems/combat/engine_rounds.test.js).
+    test('four mod chips push instability past the safe limit', () => {
         // Install targeting matrix in head
         installImplant('targeting_matrix'); // cost 250 CR
 
@@ -189,21 +136,6 @@ describe('Advanced Cybernetic Modding & Instability', () => {
         installModChip('arms', 1, 'Crit Mod Chip');
 
         expect(getSystemInstability()).toBe(20);
-
-        // Glitch chance is (20 - 15) * 5% = 25%
-        // Let's force Math.random to return 0.1 to guarantee a glitch trigger
-        const originalRandom = Math.random;
-        Math.random = jest.fn().mockReturnValue(0.1);
-
-        // Start player turn by processing status effects
-        processStatusEffects();
-
-        // AP should be reduced by 1, feedback damage dealt
-        expect(mockState.character.ap).toBe(2);
-        expect(mockState.character.hp).toBe(90); // 100 - 10 feedback damage
-        expect(mockLog).toHaveBeenCalledWith(expect.stringContaining("Cybernetic Glitch detected"));
-
-        // Restore random
-        Math.random = originalRandom;
+        expect(getSystemInstability()).toBeGreaterThan(CYBERNETICS_CONFIG.safeLimit);
     });
 });

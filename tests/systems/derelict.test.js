@@ -46,8 +46,7 @@ describe('Derelict System tests', () => {
         };
 
         mockCombat = {
-            encounterEnemy: jest.fn(),
-            encounterBoss: jest.fn()
+            startDerelictFight: jest.fn()
         };
 
         destination = {
@@ -111,10 +110,23 @@ describe('Derelict System tests', () => {
         test('exploreRoom rolls combat event', () => {
             mockState.derelict.map[2][1] = 0; // Ensure corridor is open
             jest.spyOn(Math, 'random').mockReturnValue(0.1); // Combat chance check (< 0.15)
+            mockCombat.startDerelictFight.mockImplementation(() => {
+                expect(mockState.currentLocation).toBe('derelict');
+            });
             exploreRoom();
 
-            expect(mockCombat.encounterEnemy).toHaveBeenCalled();
+            expect(mockCombat.startDerelictFight).toHaveBeenCalledWith();
             expect(mockUi.addLog).toHaveBeenCalledWith(expect.stringContaining('Hostiles detected'));
+            expect(mockState.currentLocation).toBe('terra_prime');
+        });
+
+        test('a corridor fight that throws still puts the location back', () => {
+            mockState.derelict.map[2][1] = 0; // Ensure corridor is open
+            jest.spyOn(Math, 'random').mockReturnValue(0.1); // Combat chance check (< 0.15)
+            mockCombat.startDerelictFight.mockImplementation(() => { throw new Error('boom'); });
+
+            expect(() => exploreRoom()).toThrow('boom');
+            expect(mockState.currentLocation).toBe('terra_prime');
         });
 
         test('exploreRoom rolls loot event and finds item', () => {
@@ -188,19 +200,30 @@ describe('Derelict System tests', () => {
     });
 
     describe('Derelict Boss Raid triggers', () => {
-        test('reaching the boss room triggers encounterBoss', () => {
+        test('reaching the boss room starts the derelict boss fight', () => {
             startDerelictRun(destination);
             mockState.derelict.map[2][1] = 4; // Boss room cell
             mockState.derelict.oxygen = 5;
             
             exploreRoom();
             
-            expect(mockCombat.encounterBoss).toHaveBeenCalled();
+            expect(mockCombat.startDerelictFight).toHaveBeenCalledWith({ boss: true });
             expect(mockUi.addLog).toHaveBeenCalledWith(expect.stringContaining('ANOMALY SOURCE DETECTED'));
         });
 
-        test('reaching the boss room throws instead of silently skipping the fight when encounterBoss is not wired', () => {
-            initDerelict({ ...mockDeps, combat: { encounterEnemy: jest.fn() } });
+        test('a boss fight that throws still puts the location back', () => {
+            startDerelictRun(destination);
+            mockState.derelict.map[2][1] = 4; // Boss room cell
+            mockState.derelict.oxygen = 5;
+            const location = mockState.currentLocation;
+            mockCombat.startDerelictFight.mockImplementation(() => { throw new Error('boom'); });
+
+            expect(() => exploreRoom()).toThrow('boom');
+            expect(mockState.currentLocation).toBe(location);
+        });
+
+        test('reaching the boss room throws instead of silently skipping the fight when startDerelictFight is not wired', () => {
+            initDerelict({ ...mockDeps, combat: {} });
             startDerelictRun(destination);
             mockState.derelict.map[2][1] = 4; // Boss room cell
             mockState.derelict.oxygen = 5;

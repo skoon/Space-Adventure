@@ -34,7 +34,7 @@ export const IMPLANTS = {
         id: 'subdermal_plating',
         name: 'Sub-dermal Plating',
         slot: 'torso',
-        description: 'Converts 15% of incoming physical damage into energy drain instead of health loss. Grants +3 Strength.',
+        description: 'Reduces damage from enemy hits by 10%. Grants +3 Strength.',
         stats: { strength: 3 },
         cost: { credits: 400, materials: { 'Titanium Ingot': 2, 'Nanites': 4 } }
     },
@@ -42,7 +42,7 @@ export const IMPLANTS = {
         id: 'synaptic_accelerator',
         name: 'Synaptic Accelerator',
         slot: 'nervous',
-        description: 'Increases Dodge Action success chance by +15%. Grants +3 Agility.',
+        description: 'Gives a 5% chance to evade any enemy hit. Grants +3 Agility.',
         stats: { agility: 3 },
         cost: { credits: 200, materials: { 'Bio-Gel': 3, 'Carbon Nanotubes': 2 } }
     }
@@ -80,7 +80,7 @@ export const MODS = {
     dodge_mod_chip: {
         id: 'dodge_mod_chip',
         name: 'Dodge Mod Chip',
-        description: 'Adds +5% Dodge Chance to the installed cybernetic implant.',
+        description: 'Adds +5% chance to evade enemy hits to the installed cybernetic implant.',
         instability: 5,
         stats: { dodgeChance: 0.05 }
     }

@@ -46,7 +46,8 @@ The game is fully modularized. [`game.js`](file:///d:/source/Roogames/Space%20Ad
 game.js (coordinator / wiring)
 │
 ├── systems/
-│   ├── combat.js           ← Tactical combat, status effects, stances, stagger
+│   ├── combat/             ← Pure combat engine: rounds, actions, intents, damage, statuses
+│   ├── combat-controller.js ← Builds combat context from game state, applies outcomes
 │   ├── quests.js           ← Branching quest state machine, NPC memory, roll engine
 │   ├── equipment.js        ← Equip/unequip, effective stat calculation
 │   ├── character.js        ← Creation, XP/leveling, stat allocation
@@ -54,7 +55,6 @@ game.js (coordinator / wiring)
 │   ├── events.js           ← Random event generation & handling
 │   ├── saveload.js         ← LocalStorage multi-slot persistence, export/import
 │   ├── ui.js               ← Screen management, logs, notifications (coordinator)
-│   ├── inventory.js        ← In-combat item usage
 │   ├── locations.js        ← Travel, faction ambushes, location details
 │   ├── shop.js             ← Buy/sell, Photon Prime online ordering, drop boxes
 │   ├── market.js           ← Dynamic commodity market, news event price tickers
@@ -158,21 +158,25 @@ state.character = {
 
 ### ✅ Tactical Combat System
 
+The fight rules live in a pure engine under `systems/combat/` (no DOM, no globals, injected RNG). [`combat-controller.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat-controller.js) builds its context from game state and applies the outcome; [`combat-ui.js`](file:///d:/source/Roogames/Space%20Adventure/systems/ui/combat-ui.js) renders it.
+
 | Feature | Details | Key Files |
 |---|---|---|
-| **Action Point (AP) System** | 3 AP per turn; attack, block, dodge, items, stances cost AP | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Elemental Damage Types** | Physical, Thermal, Cryo, Plasma, Corrosive | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Status Effects** | Burning (DoT), Frozen (-AP), Electrified (Shock trigger), Melted (-DEF) | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Elemental Combos** | Shatter (Physical→Frozen = 2× dmg), Shock (Plasma→Electrified = stun) | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Stagger / Break Gauge** | Enemy break gauge; hitting 0 = Broken (stunned, 2× damage taken for 1 turn) | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Role Combat Stances** | Warrior: Vanguard/Berserker; Rogue: Shadow/Skirmisher; Scientist: Support Overclock/Disruption | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Block / Dodge Actions** | Block = 50% dmg reduction; Dodge = 30% avoidance chance | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Special Role Abilities** | Power Strike, Assassinate, Shield Boost | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Environmental Modifiers** | High Gravity (+AP cost), Solar Radiation (energy drain), Vacuum (oxygen drain) | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
-| **Boss Battles** | Phased boss mechanics, unique loot drops, HP bars | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js), [`data/enemies.js`](file:///d:/source/Roogames/Space%20Adventure/data/enemies.js) |
-| **Companion Combat AI** | Active companions assist in battle; cooldown management per turn | [`companions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/companions.js) |
-| **In-Combat Item Use** | Grenades (Frag, EMP), stims, consumables usable during battle | [`inventory.js`](file:///d:/source/Roogames/Space%20Adventure/systems/inventory.js) |
-| **Critical Hit System** | 15% base, 25% Rogue; Targeting Matrix implant boosts crit multiplier | [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
+| **Rounds & Action Points** | Each round runs player → companion → enemies. 3 AP per round (Reflex Boosters: 35% chance of +1 at the start of a fight). Attack, Block, Dodge, stances, items and companion orders cost 1 AP | [`engine.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/engine.js), [`actions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/actions.js) |
+| **Momentum** | Combat resource (0–5) that replaces Energy. Earned by hits (+1), kills (+2), interrupting a charge (+2), companion assists and reading a telegraphed attack with Block or Dodge (+1 once per round); spent on specials | [`momentum.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/momentum.js) |
+| **Enemy Intents** | Every enemy shows its next move and target: attack, multi-hit, heavy (charges for a round), support, debuff or guard. Some hide it (`???`); Scientists and scanner level 2+ see through | [`intents.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/intents.js), [`data/enemies.js`](file:///d:/source/Roogames/Space%20Adventure/data/enemies.js) |
+| **Class Kits** | Warrior Sunder → Power Strike, Rogue Mark → Assassinate, Scientist Stasis / Shield Boost. Skills and specs add Whirlwind, Shield Wall, Shadow Strike, Smoke Bomb, Overload, Nanite Repair, Acid Spray, Overdrive Strikes, System Override (AP + Momentum costs) | [`data/class-kits.js`](file:///d:/source/Roogames/Space%20Adventure/data/class-kits.js), [`actions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/actions.js) |
+| **Block / Dodge / Evasion** | Block halves every hit that enemy phase; Dodge negates the first hit. Passive evasion (Rogue skills, Synaptic Accelerator) is capped at 35%; Sub-dermal Plating cuts hits by 10% | [`engine.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/engine.js), [`damage.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/damage.js) |
+| **Role Combat Stances** | Warrior: Vanguard (+5 DEF, Block earns Momentum) / Berserker (−3 DEF, 20 stagger, crits earn Momentum). Rogue: Shadow (next attack auto-crits, no Block/Dodge) / Skirmisher (one free item or order per round). Scientist: Support Overclock (+1 AP, −1 max Momentum) / Disruption (attacks apply a random elemental status) | [`actions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/actions.js) |
+| **Elemental Damage & Statuses** | Weapon damage type: Physical, Thermal (Burning), Cryo (Frozen; a Physical hit shatters it for 2×), Corrosive (Melted, −5 DEF), Plasma (Electrified; the next Plasma hit may stun). Plus poison, exposed, marked, defense break; per-enemy resistances and evasion | [`damage.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/damage.js), [`statuses.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/statuses.js) |
+| **Stagger / Break Gauge** | Hits drain the break gauge (10, Berserker 20, specials more). At 0 the enemy is Broken for 2 rounds (stunned 1 round, takes 2× damage) and a charging heavy is interrupted | [`statuses.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/statuses.js) |
+| **Encounters & Situations** | Authored multi-enemy encounters with waves, plus random groups per location, scaled by level, hazard and difficulty (Easy 70%, Hard 130% enemy HP/ATK). Before a random fight: Fight, Sneak (Agility), Talk (Charisma), Pay or Wave through by faction standing; a failed roll is an ambush | [`encounter.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/encounter.js), [`situation.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/situation.js), [`data/encounters.js`](file:///d:/source/Roogames/Space%20Adventure/data/encounters.js) |
+| **Boss Battles & Story Beats** | Bosses change phase at 50% HP with lines and new behaviour. Human enemies may surrender below 25% HP (spare / execute / interrogate); scripted encounters add mid-fight offers and environment actions | [`story.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/story.js), [`data/enemies.js`](file:///d:/source/Roogames/Space%20Adventure/data/enemies.js) |
+| **Companion Combat AI** | The active companion is a unit with HP that acts every round by role: Vance guards (taunt, shield), Lyra heals and cleanses, Apex fires Precision Shot. It can be ordered (1 AP) and downed | [`companion-ai.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/companion-ai.js), [`data/companions.js`](file:///d:/source/Roogames/Space%20Adventure/data/companions.js) |
+| **In-Combat Item Use** | Healing items on you or the companion; grenades hit one or all enemies, stun or apply statuses | [`actions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/actions.js), [`data/items.js`](file:///d:/source/Roogames/Space%20Adventure/data/items.js) |
+| **Critical Hits** | 15% base, 25% Rogue; 2× damage, Targeting Matrix +0.5×. Shadow and Assassinate always crit | [`damage.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/damage.js), [`combat-controller.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat-controller.js) |
+| **Environments** | High Gravity (Attack, Dodge and damaging specials cost +1 AP), Solar Radiation (−1 Momentum each round), Vacuum (oxygen, then 10% max HP per round) | [`engine.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/engine.js), [`actions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/actions.js) |
+| **Outcomes** | A win pays XP, credits, loot and quest progress. A loss is the quest's written branch, or a setback (wake at 50% HP, lose 10% credits); in a derelict it fails the run. Fights save and resume mid-round | [`combat-controller.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat-controller.js) |
 
 ---
 
@@ -270,7 +274,7 @@ state.character = {
 | Feature | Details | Key Files |
 |---|---|---|
 | **Recruit NPCs** | 3 companion archetypes: Cyborg Scrapper, Android Medic, Human Smuggler | [`companions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/companions.js) |
-| **Companion Combat Abilities** | Active abilities on cooldown; Scientist Overclock stance reduces cooldowns | [`companions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/companions.js), [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) |
+| **Companion Combat Abilities** | The active companion fights beside you every round by role (guard, medic, striker) and takes orders | [`companions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/companions.js), [`companion-ai.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/companion-ai.js) |
 | **Trust / Loyalty System** | Banter events during travel; resolving disputes → trust increase → synergy traits | [`companions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/companions.js) |
 | **Loyalty Missions** | High trust threshold unlocks companion-specific dungeon crawls / side-stories | [`companions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/companions.js) |
 | **Crew Cabin UI** | Inspect crew rooms, gift items, configure passive bonuses, banter dialogue | [`companions-ui.js`](file:///d:/source/Roogames/Space%20Adventure/systems/ui/companions-ui.js) |
@@ -500,7 +504,7 @@ The vocabulary audit identified these strings **still hardcoded** in logic files
 | [`districts-ui.js`](file:///d:/source/Roogames/Space%20Adventure/systems/ui/districts-ui.js) | `"Terra Prime"`, `"Nebula Outpost"`, plot vocabulary | Location names → `data/locations.js` |
 | [`companions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/companions.js) | `"Cyborg Scrapper"`, `"Android Medic"`, greeting strings | Companion profiles → `data/companions.js` |
 | [`companions-ui.js`](file:///d:/source/Roogames/Space%20Adventure/systems/ui/companions-ui.js) | Quarters names, inspection descriptions | Companion data → `data/companions.js` |
-| [`combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) | `"Vacuum: Drained 1 unit of Oxygen!"`, `"CYBERNETICS: Reflex Boosters activated!"` | Combat log templates → `theme.js` or `data/` |
+| [`combat-log.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat-log.js) | `"Out of oxygen! You take … damage."`, `"Cybernetic glitch! …"` | Combat log templates → `theme.js` or `data/` |
 | [`locations.js`](file:///d:/source/Roogames/Space%20Adventure/systems/locations.js) | Ambush alert strings, medbay travel text | Log strings → `theme.js` |
 
 ---
@@ -519,9 +523,8 @@ npm test
 | Test File | What It Covers |
 |---|---|
 | [`character.test.js`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/character.test.js) | Character creation, leveling, stat allocation |
-| [`combat.test.js`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/combat.test.js) | Core combat mechanics |
-| [`combat_tactical.test.js`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/combat_tactical.test.js) | Elemental combos, stagger, stances |
-| [`combat_thematic.test.js`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/combat_thematic.test.js) | Environmental modifiers, thematic enemies |
+| [`tests/systems/combat/`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/combat/) | Combat engine: actions, kits, intents, damage, statuses, rounds, story beats, situations |
+| [`combat-controller.test.js`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/combat-controller.test.js) | Combat context mapping, outcomes, rewards |
 | [`branching_quests.test.js`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/branching_quests.test.js) | Narrative state machine, faction allegiance, NPC memory |
 | [`class_quests_turnin.test.js`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/class_quests_turnin.test.js) | Class quest variants, NPC turn-in gating |
 | [`derelict.test.js`](file:///d:/source/Roogames/Space%20Adventure/tests/systems/derelict.test.js) | Dungeon exploration, boss encounter, blueprint drops |
@@ -557,7 +560,7 @@ npm test
 | [`style.css`](file:///d:/source/Roogames/Space%20Adventure/style.css) | All visual styling, CRT effects, animations |
 | [`data/theme.js`](file:///d:/source/Roogames/Space%20Adventure/data/theme.js) | **PRIMARY GENRE SWITCH** — change token values here to re-theme the game |
 | [`data/quests.js`](file:///d:/source/Roogames/Space%20Adventure/data/quests.js) | Full quest library (145KB) — branching narrative, 3-act structure |
-| [`systems/combat.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat.js) | Core tactical combat engine (87KB) |
+| [`systems/combat/`](file:///d:/source/Roogames/Space%20Adventure/systems/combat/) | Pure tactical combat engine; [`combat-controller.js`](file:///d:/source/Roogames/Space%20Adventure/systems/combat-controller.js) wires it to the game |
 | [`systems/derelict.js`](file:///d:/source/Roogames/Space%20Adventure/systems/derelict.js) | Dungeon system: maze gen, exploration, boss |
 | [`systems/ui/dungeon-renderer.js`](file:///d:/source/Roogames/Space%20Adventure/systems/ui/dungeon-renderer.js) | Raycasting pseudo-3D renderer |
 | [`systems/companions.js`](file:///d:/source/Roogames/Space%20Adventure/systems/companions.js) | Crew system, trust, banter |

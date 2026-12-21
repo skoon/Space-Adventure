@@ -556,11 +556,6 @@ export function triggerCrewBanter() {
                 text: choice.text,
                 action: () => {
                     choice.action();
-                    if (state.gameState === "combat") {
-                        import('./combat.js').then(combat => {
-                            if (combat.updateCombatUI) combat.updateCombatUI();
-                        });
-                    }
                     if (updateUI) updateUI();
                 }
             };

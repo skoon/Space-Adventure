@@ -13,21 +13,13 @@ import {
     COMPANIONS
 } from '../../systems/companions.js';
 
-import {
-    initCombat,
-    triggerCompanionAbility
-} from '../../systems/combat.js';
-
 import { initQuests } from '../../systems/quests.js';
 
 // Mock dependencies
 const mockLog = jest.fn();
 const mockUpdateUI = jest.fn();
-const mockUpdateCombatLog = jest.fn();
-const mockUpdateCombatUI = jest.fn();
 const mockShowDialog = jest.fn();
 const mockShowScreen = jest.fn();
-const mockGainXp = jest.fn();
 
 const mockState = {
     character: {
@@ -48,41 +40,12 @@ const mockState = {
 
 const mockDeps = {
     state: mockState,
-    data: {
-        enemies: [],
-        bosses: [],
-        locations: {}
-    },
-    dom: {
-        combatElements: {}
-    },
     ui: {
         addLog: mockLog,
         updateUI: mockUpdateUI,
-        updateCombatLog: mockUpdateCombatLog,
         showDialog: mockShowDialog,
         showScreen: mockShowScreen,
         showVictoryMessage: jest.fn()
-    },
-    combat: {
-        encounterEnemy: jest.fn(),
-        updateCombatUI: mockUpdateCombatUI
-    },
-    character: {
-        getCharacterAvatar: jest.fn(),
-        gainXp: mockGainXp
-    },
-    quests: {
-        checkQuestProgress: jest.fn()
-    },
-    exploration: {
-        simulateExploration: jest.fn()
-    },
-    settings: {
-        getDifficulty: jest.fn(() => ({ enemyHpModifier: 1.0, enemyDmgModifier: 1.0, hazardDmgModifier: 1.0 }))
-    },
-    equipment: {
-        getEffectiveStats: jest.fn(() => ({ attack: 10, defense: 5 }))
     }
 };
 
@@ -102,10 +65,8 @@ describe('Companions System Core & UI Actions', () => {
         mockState.companionCooldown = 0;
         mockState.playerStatusEffects = [];
         mockState.enemyStatusEffects = [];
-        mockState.enemy = { hp: 100, maxHp: 100, attack: 10, defense: 5, name: "Test Enemy" };
 
         initCompanions(mockDeps);
-        initCombat(mockDeps);
     });
 
     test('Initializes state variables correctly', () => {
@@ -195,44 +156,6 @@ describe('Companions System Core & UI Actions', () => {
         expect(getCompanionAbilityValue("apex", 1)).toBe(20);
         expect(getCompanionAbilityValue("apex", 2)).toBe(35);
         expect(getCompanionAbilityValue("apex", 3)).toBe(55);
-    });
-
-    test('Combat trigger - Vance Shield Generator adds DEF buff', () => {
-        recruitCompanion("vance"); // Unlocked and active
-        mockState.character.ap = 3;
-
-        triggerCompanionAbility();
-        expect(mockState.character.ap).toBe(2);
-        expect(mockState.companionCooldown).toBe(3);
-        const shieldEffect = mockState.playerStatusEffects.find(e => e.type === "defenseBoost");
-        expect(shieldEffect).toBeDefined();
-        expect(shieldEffect.value).toBe(5); // Level 1 Vance
-        expect(mockLog).toHaveBeenCalledWith(expect.stringContaining("Vance activates Shield Generator"));
-    });
-
-    test('Combat trigger - Dr. Lyra heals player HP', () => {
-        mockState.character.credits = 250;
-        recruitCompanion("lyra");
-        mockState.character.ap = 3;
-        mockState.character.hp = 50;
-
-        triggerCompanionAbility();
-        expect(mockState.character.ap).toBe(2);
-        expect(mockState.companionCooldown).toBe(4);
-        expect(mockState.character.hp).toBe(75); // 50 + 25
-        expect(mockLog).toHaveBeenCalledWith(expect.stringContaining("Dr. Lyra uses Nano-Heal"));
-    });
-
-    test('Combat trigger - Apex Precision Shot deals damage to enemy', () => {
-        mockState.character.credits = 150;
-        recruitCompanion("apex");
-        mockState.character.ap = 3;
-
-        triggerCompanionAbility();
-        expect(mockState.character.ap).toBe(2);
-        expect(mockState.companionCooldown).toBe(3);
-        expect(mockState.enemy.hp).toBe(80); // 100 - 20
-        expect(mockLog).toHaveBeenCalledWith(expect.stringContaining("Apex fires a Precision Shot"));
     });
 });
 

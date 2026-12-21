@@ -10,11 +10,12 @@ import { restoreSavedUpgradedItems } from './upgrades.js';
 let state;
 
 // Dependencies
-let addLog, showSaveMessage, showScreen, updateUI, updateCombatUI;
+let addLog, showSaveMessage, showScreen, updateUI, resumeFromSave;
 
 // Constants
 const SAVE_VERSION = "1.0";
 const STORAGE_KEY = "galacticOdyssey_save";
+const FIGHT_DROPPED_LOG = "Your saved fight could not be restored; you are back on patrol.";
 
 /**
  * Initialize the save/load module with required dependencies
@@ -28,7 +29,7 @@ export function initSaveLoad(deps) {
     showSaveMessage = deps.ui.showSaveMessage;
     showScreen = deps.ui.showScreen;
     updateUI = deps.ui.updateUI;
-    updateCombatUI = deps.combat.updateCombatUI;
+    resumeFromSave = deps.combat.resumeFromSave;
 }
 
 /**
@@ -50,10 +51,8 @@ function getGameState() {
         gameState: state.gameState,
         character: state.character,
         inventory: state.inventory,
-        enemy: state.enemy,
+        combat: state.combat || null,
         log: state.log,
-        playerStatusEffects: state.playerStatusEffects,
-        enemyStatusEffects: state.enemyStatusEffects,
         achievements: state.achievements || [],
         stats: state.stats || {},
         companions: state.companions || {},
@@ -125,10 +124,11 @@ export function loadGame(slot) {
         state.gameState = saveData.gameState || "exploring";
         state.character = saveData.character;
         state.inventory = saveData.inventory || [];
-        state.enemy = saveData.enemy || null;
+        state.combat = saveData.combat || null;
+        // A fight saved by the old combat engine (enemy, no combat) cannot be rebuilt
+        const fightDropped = state.gameState === "combat" && !state.combat;
+        if (fightDropped) state.gameState = "exploring";
         state.log = saveData.log || [];
-        state.playerStatusEffects = saveData.playerStatusEffects || [];
-        state.enemyStatusEffects = saveData.enemyStatusEffects || [];
         state.achievements = saveData.achievements || [];
         state.stats = saveData.stats || {};
         state.companions = saveData.companions || {
@@ -277,8 +277,8 @@ export function loadGame(slot) {
         // Update UI
         showScreen(state.gameState);
         updateUI();
-        if (state.gameState === "combat" && state.enemy) {
-            updateCombatUI();
+        if (state.combat) {
+            resumeFromSave();
         }
 
         if (Number(targetSlot) === 1) {
@@ -288,6 +288,7 @@ export function loadGame(slot) {
             addLog(`📂 Game loaded successfully from Slot ${targetSlot}!`);
             showSaveMessage(`Game Loaded (Slot ${targetSlot})`);
         }
+        if (fightDropped) addLog(FIGHT_DROPPED_LOG);
         return true;
     } catch (error) {
         console.error("Error loading game:", error);
@@ -479,10 +480,9 @@ export function exitToMainMenu() {
     if (!state) return;
     
     state.character = null;
-    state.enemy = null;
+    state.combat = null;
     state.inventory = [];
     state.playerStatusEffects = [];
-    state.enemyStatusEffects = [];
     state.gameState = "start";
     state.currentLocation = "terra_prime";
     
@@ -517,11 +517,10 @@ export function startNewGame(slot) {
     
     state.activeSaveSlot = slot;
     state.character = null;
-    state.enemy = null;
+    state.combat = null;
     state.inventory = [];
     state.log = [];
     state.playerStatusEffects = [];
-    state.enemyStatusEffects = [];
     state.gameState = "characterCreation";
     state.currentLocation = "terra_prime";
     state.achievements = [];

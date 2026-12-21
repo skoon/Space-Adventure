@@ -198,9 +198,14 @@ export function getMedbayHealAmount() {
     return 0;
 }
 
+export function getScannerLevel() {
+    if (!state || !state.character || !state.character.ship) return 0;
+    return state.character.ship.scannerLevel;
+}
+
 export function getScannerBonus() {
     if (!state || !state.character || !state.character.ship) return 0;
-    const level = state.character.ship.scannerLevel;
+    const level = getScannerLevel();
     // Return extra weight for good events
     if (level === 1) return 10; // +10% weight
     if (level === 2) return 25;

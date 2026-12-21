@@ -8,7 +8,7 @@ let state;
 
 // Dependencies
 let addLog, updateUI, showDialog;
-let encounterEnemy, gainXp, checkQuestProgress;
+let gainXp, checkQuestProgress;
 let quests;
 let deps; // Store all deps for access to data
 let ui; // Store full UI object to access showTravelScreen dynamically
@@ -39,7 +39,6 @@ export function initEvents(dependencies) {
     updateUI = deps.ui.updateUI;
     showDialog = deps.ui.showDialog;
 
-    encounterEnemy = deps.combat.encounterEnemy;
     gainXp = deps.character.gainXp;
     checkQuestProgress = deps.quests.checkQuestProgress;
 }
@@ -59,9 +58,9 @@ export function generateRandomEvent(locationId) {
     // Scanner Bonus: Chance to reroll Combat or Hazards into Loot or Restore
     const scannerBonus = getScannerBonus();
     if (scannerBonus > 0) {
-        if (roll >= 0.40 && roll < 0.65) { // Combat
+        if (roll >= 0.40 && roll < 0.50) { // Combat
             if (Math.random() * 100 < scannerBonus) {
-                roll = 0.65 + Math.random() * 0.15; // Reroll into Loot
+                roll = 0.50 + Math.random() * 0.30; // Reroll into Loot
             }
         }
     }
@@ -137,18 +136,18 @@ export function generateRandomEvent(locationId) {
              } else {
                  return {
                      type: EVENT_TYPES.COMBAT // Higher combat chance here effectively or specific enemy?
-                     // Let's just return combat, encounterEnemy handles location filtering
+                     // Let's just return combat, startRandomEncounter picks this location's group
                  };
              }
         }
     }
 
-    // 25% Combat (0.40 - 0.65)
-    if (roll < 0.65) {
+    // 10% Combat (0.40 - 0.50)
+    if (roll < 0.50) {
         return { type: EVENT_TYPES.COMBAT };
     }
 
-    // 15% Loot (0.65 - 0.80)
+    // 30% Loot (0.50 - 0.80)
     if (roll < 0.80) {
         // Use location loot table if available
         let lootTable = ["Energy Cell", "Data Chip", "Rusty Pipe", "Scrap Metal"];
@@ -218,7 +217,7 @@ export function generateRandomEvent(locationId) {
 export function handleEvent(event) {
     switch (event.type) {
         case EVENT_TYPES.COMBAT:
-            encounterEnemy();
+            deps.combat.startRandomEncounter();
             break;
 
         case EVENT_TYPES.LOOT:
@@ -520,7 +519,7 @@ export function scanForSignals() {
         // 20% chance to trigger an ambush (Combat)
         addLog("⚠️ Danger! Your active scan signature attracted hostile entities!");
         setTimeout(() => {
-            encounterEnemy();
+            deps.combat.startRandomEncounter();
         }, 1000);
     }
 }

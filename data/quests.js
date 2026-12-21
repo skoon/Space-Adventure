@@ -14,6 +14,12 @@ const questEntries = {
       ]
     },
     "isMainStory": true,
+    "steps": [
+      {
+        "type": "encounter",
+        "encounter": "q001_landing_zone"
+      }
+    ],
     "giver": {
       "id": "vance",
       "name": "Captain Vance",
@@ -55,6 +61,12 @@ const questEntries = {
       ]
     },
     "isMainStory": true,
+    "steps": [
+      {
+        "type": "encounter",
+        "encounter": "q003_plasmavore_nest"
+      }
+    ],
     "giver": {
       "id": "vance",
       "name": "Captain Vance",
@@ -95,9 +107,8 @@ const questEntries = {
     "isMainStory": true,
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 1,
+        "type": "encounter",
+        "encounter": "story01_patrol",
         "rewards": {
           "xp": 20
         },
@@ -141,9 +152,8 @@ const questEntries = {
     "isMainStory": true,
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 2,
+        "type": "encounter",
+        "encounter": "branch01_sweep",
         "rewards": {
           "xp": 50
         },
@@ -499,9 +509,8 @@ const questEntries = {
     "requiredPlanet": "terra_prime",
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 3,
+        "type": "encounter",
+        "encounter": "act1_perimeter",
         "rewards": {
           "xp": 50
         },
@@ -567,8 +576,7 @@ const questEntries = {
             "text": "Defend yourself!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act1_security_breach"
             },
             "log": "Mainframe locked down. Defending against security drone..."
           }
@@ -675,9 +683,8 @@ const questEntries = {
     "requiredPlanet": "terra_prime",
     "steps": [
       {
-        "type": "kill",
-        "target": "Void Corsair Reaver",
-        "amount": 3,
+        "type": "encounter",
+        "encounter": "act2_fed_raiders",
         "rewards": {
           "xp": 50
         },
@@ -752,8 +759,7 @@ const questEntries = {
             "text": "Fight!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Void Corsair Reaver",
-              "boss": false
+              "encounter": "act2_fed_hangar_ambush"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -764,6 +770,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_fed_finale",
         "dialogTitle": "Patrol Successful",
         "dialogText": "The smuggler ring has been dismantled. Captain Vance orders you to prepare for the Galactic Peace Summit on Nebula Outpost. This will decide the sector's fate.",
         "choices": [
@@ -874,8 +881,7 @@ const questEntries = {
             "text": "Engage!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act2_cor_security_overload"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -886,6 +892,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_cor_finale",
         "dialogTitle": "Smuggling Complete",
         "dialogText": "The Corsairs have the tech they need. Nesta tells you that a Peace Summit is being held on Nebula Outpost, and the pirates need you to disrupt it or secure their independence.",
         "choices": [
@@ -1000,8 +1007,7 @@ const questEntries = {
             "text": "Engage!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act2_syn_radiation_purge"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -1012,6 +1018,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_syn_finale",
         "dialogTitle": "Overclock Stable",
         "dialogText": "The Syndicate's singularity drive is fully charged. Dr. Thorne instructs you to represent them at the Galactic Peace Summit on Nebula Outpost, securing their corporate research rights.",
         "choices": [
@@ -1045,6 +1052,7 @@ const questEntries = {
     "steps": [
       {
         "type": "choice",
+        "encounterBefore": "act3_summit_guardian",
         "dialogTitle": "The Peace Summit",
         "dialogText": "The delegates are gathered. Faction representatives are in fierce debate, and the sector is on the brink of total war. You hold the key coordinates that could tip the balance. What is your decision?",
         "choices": [
@@ -1468,9 +1476,8 @@ const questEntries = {
     "isMainStory": true,
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 2,
+        "type": "encounter",
+        "encounter": "story01_patrol_warrior",
         "rewards": {
           "xp": 20
         },
@@ -1514,9 +1521,8 @@ const questEntries = {
     "isMainStory": true,
     "steps": [
       {
-        "type": "kill",
-        "target": "Void Corsair Reaver",
-        "amount": 1,
+        "type": "encounter",
+        "encounter": "story01_patrol_rogue",
         "rewards": {
           "xp": 20
         },
@@ -1560,9 +1566,8 @@ const questEntries = {
     "isMainStory": true,
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 1,
+        "type": "encounter",
+        "encounter": "story01_patrol",
         "rewards": {
           "xp": 20
         },
@@ -1606,9 +1611,8 @@ const questEntries = {
     "isMainStory": true,
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 4,
+        "type": "encounter",
+        "encounter": "branch01_sweep_warrior",
         "rewards": {
           "xp": 50
         },
@@ -1751,9 +1755,8 @@ const questEntries = {
     "isMainStory": true,
     "steps": [
       {
-        "type": "kill",
-        "target": "Void Corsair Reaver",
-        "amount": 2,
+        "type": "encounter",
+        "encounter": "branch01_sweep_rogue",
         "rewards": {
           "xp": 50
         },
@@ -1896,9 +1899,8 @@ const questEntries = {
     "isMainStory": true,
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 2,
+        "type": "encounter",
+        "encounter": "branch01_sweep",
         "rewards": {
           "xp": 50
         },
@@ -2042,9 +2044,8 @@ const questEntries = {
     "requiredPlanet": "terra_prime",
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 6,
+        "type": "encounter",
+        "encounter": "act1_perimeter_warrior",
         "rewards": {
           "xp": 50
         },
@@ -2110,8 +2111,7 @@ const questEntries = {
             "text": "Defend yourself!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act1_security_breach"
             },
             "log": "Mainframe locked down. Defending against security drone..."
           }
@@ -2215,9 +2215,8 @@ const questEntries = {
     "requiredPlanet": "terra_prime",
     "steps": [
       {
-        "type": "kill",
-        "target": "Void Corsair Reaver",
-        "amount": 3,
+        "type": "encounter",
+        "encounter": "act1_perimeter_rogue",
         "rewards": {
           "xp": 50
         },
@@ -2283,8 +2282,7 @@ const questEntries = {
             "text": "Defend yourself!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act1_security_breach"
             },
             "log": "Mainframe locked down. Defending against security drone..."
           }
@@ -2388,9 +2386,8 @@ const questEntries = {
     "requiredPlanet": "terra_prime",
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 3,
+        "type": "encounter",
+        "encounter": "act1_perimeter",
         "rewards": {
           "xp": 50
         },
@@ -2456,8 +2453,7 @@ const questEntries = {
             "text": "Defend yourself!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act1_security_breach"
             },
             "log": "Mainframe locked down. Defending against security drone..."
           }
@@ -2564,9 +2560,8 @@ const questEntries = {
     "requiredPlanet": "terra_prime",
     "steps": [
       {
-        "type": "kill",
-        "target": "Void Corsair Reaver",
-        "amount": 6,
+        "type": "encounter",
+        "encounter": "act2_fed_raiders_warrior",
         "rewards": {
           "xp": 50
         },
@@ -2641,8 +2636,7 @@ const questEntries = {
             "text": "Fight!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Void Corsair Reaver",
-              "boss": false
+              "encounter": "act2_fed_hangar_ambush"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -2653,6 +2647,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_fed_finale",
         "dialogTitle": "Patrol Successful",
         "dialogText": "The smuggler ring has been dismantled. Captain Vance orders you to prepare for the Galactic Peace Summit on Nebula Outpost. This will decide the sector's fate.",
         "choices": [
@@ -2688,9 +2683,8 @@ const questEntries = {
     "requiredPlanet": "terra_prime",
     "steps": [
       {
-        "type": "kill",
-        "target": "Void Corsair Reaver",
-        "amount": 3,
+        "type": "encounter",
+        "encounter": "act2_fed_raiders",
         "rewards": {
           "xp": 50
         },
@@ -2765,8 +2759,7 @@ const questEntries = {
             "text": "Fight!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Void Corsair Reaver",
-              "boss": false
+              "encounter": "act2_fed_hangar_ambush"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -2777,6 +2770,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_fed_finale",
         "dialogTitle": "Patrol Successful",
         "dialogText": "The smuggler ring has been dismantled. Captain Vance orders you to prepare for the Galactic Peace Summit on Nebula Outpost. This will decide the sector's fate.",
         "choices": [
@@ -2812,9 +2806,8 @@ const questEntries = {
     "requiredPlanet": "terra_prime",
     "steps": [
       {
-        "type": "kill",
-        "target": "Xenobot",
-        "amount": 3,
+        "type": "encounter",
+        "encounter": "act2_fed_raiders_scientist",
         "rewards": {
           "xp": 50
         },
@@ -2889,8 +2882,7 @@ const questEntries = {
             "text": "Fight!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Void Corsair Reaver",
-              "boss": false
+              "encounter": "act2_fed_hangar_ambush"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -2901,6 +2893,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_fed_finale",
         "dialogTitle": "Patrol Successful",
         "dialogText": "The smuggler ring has been dismantled. Captain Vance orders you to prepare for the Galactic Peace Summit on Nebula Outpost. This will decide the sector's fate.",
         "choices": [
@@ -3011,8 +3004,7 @@ const questEntries = {
             "text": "Engage!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act2_cor_security_overload"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -3023,6 +3015,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_cor_finale",
         "dialogTitle": "Smuggling Complete",
         "dialogText": "The Corsairs have the tech they need. Nesta tells you that a Peace Summit is being held on Nebula Outpost, and the pirates need you to disrupt it or secure their independence.",
         "choices": [
@@ -3133,8 +3126,7 @@ const questEntries = {
             "text": "Engage!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act2_cor_security_overload"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -3145,6 +3137,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_cor_finale",
         "dialogTitle": "Smuggling Complete",
         "dialogText": "The Corsairs have the tech they need. Nesta tells you that a Peace Summit is being held on Nebula Outpost, and the pirates need you to disrupt it or secure their independence.",
         "choices": [
@@ -3255,8 +3248,7 @@ const questEntries = {
             "text": "Engage!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act2_cor_security_overload"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -3267,6 +3259,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_cor_finale",
         "dialogTitle": "Smuggling Complete",
         "dialogText": "The Corsairs have the tech they need. Nesta tells you that a Peace Summit is being held on Nebula Outpost, and the pirates need you to disrupt it or secure their independence.",
         "choices": [
@@ -3381,8 +3374,7 @@ const questEntries = {
             "text": "Engage!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act2_syn_radiation_purge"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -3393,6 +3385,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_syn_finale",
         "dialogTitle": "Overclock Stable",
         "dialogText": "The Syndicate's singularity drive is fully charged. Dr. Thorne instructs you to represent them at the Galactic Peace Summit on Nebula Outpost, securing their corporate research rights.",
         "choices": [
@@ -3507,8 +3500,7 @@ const questEntries = {
             "text": "Engage!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act2_syn_radiation_purge"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -3519,6 +3511,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_syn_finale",
         "dialogTitle": "Overclock Stable",
         "dialogText": "The Syndicate's singularity drive is fully charged. Dr. Thorne instructs you to represent them at the Galactic Peace Summit on Nebula Outpost, securing their corporate research rights.",
         "choices": [
@@ -3633,8 +3626,7 @@ const questEntries = {
             "text": "Engage!",
             "nextStepIndex": 4,
             "triggerCombat": {
-              "enemyName": "Xenobot",
-              "boss": false
+              "encounter": "act2_syn_radiation_purge"
             },
             "successorQuests": {
               "default": "story_act3"
@@ -3645,6 +3637,7 @@ const questEntries = {
       },
       {
         "type": "choice",
+        "encounterBefore": "act2_syn_finale",
         "dialogTitle": "Overclock Stable",
         "dialogText": "The Syndicate's singularity drive is fully charged. Dr. Thorne instructs you to represent them at the Galactic Peace Summit on Nebula Outpost, securing their corporate research rights.",
         "choices": [
@@ -3678,6 +3671,7 @@ const questEntries = {
     "steps": [
       {
         "type": "choice",
+        "encounterBefore": "act3_summit_guardian",
         "dialogTitle": "The Peace Summit",
         "dialogText": "The delegates are gathered. Faction representatives are in fierce debate, and the sector is on the brink of total war. You hold the key coordinates that could tip the balance. What is your decision?",
         "choices": [
@@ -3839,6 +3833,7 @@ const questEntries = {
     "steps": [
       {
         "type": "choice",
+        "encounterBefore": "act3_summit_guardian",
         "dialogTitle": "The Peace Summit",
         "dialogText": "The delegates are gathered. Faction representatives are in fierce debate, and the sector is on the brink of total war. You hold the key coordinates that could tip the balance. What is your decision?",
         "choices": [
@@ -4000,6 +3995,7 @@ const questEntries = {
     "steps": [
       {
         "type": "choice",
+        "encounterBefore": "act3_summit_guardian",
         "dialogTitle": "The Peace Summit",
         "dialogText": "The delegates are gathered. Faction representatives are in fierce debate, and the sector is on the brink of total war. You hold the key coordinates that could tip the balance. What is your decision?",
         "choices": [

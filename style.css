@@ -1764,3 +1764,63 @@ button {
     top: 50%;
   }
 }
+
+/* ===== Tactical combat screen (.tc-*) ===== */
+.tc-screen {
+  --tc-bg: #0f172a;
+  --tc-card: #1f2937;
+  --tc-border: #374151;
+  --tc-text: #e5e7eb;
+  --tc-muted: #9ca3af;
+  --tc-hp: #ef4444;
+  --tc-brk: #f59e0b;
+  --tc-target: #3b82f6;
+  --tc-accent: #8b5cf6;
+  --tc-gap: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tc-gap);
+  padding: var(--tc-gap);
+  background: var(--tc-bg);
+  color: var(--tc-text);
+}
+.tc-round { text-align: center; font-weight: bold; letter-spacing: 0.2em; text-transform: uppercase; }
+.tc-environment { text-align: center; padding: 0.25rem; border: 1px solid var(--tc-brk); color: var(--tc-brk); }
+.tc-enemies { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--tc-gap); }
+.tc-allies { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--tc-gap); }
+.tc-enemy, .tc-player, .tc-companion, .tc-choice {
+  background: var(--tc-card);
+  border: 2px solid var(--tc-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+.tc-enemy { cursor: pointer; }
+.tc-enemy.tc-target { border-color: var(--tc-target); box-shadow: 0 0 0.5rem var(--tc-target); }
+.tc-enemy.tc-boss { border-color: var(--tc-accent); }
+.tc-companion.tc-downed { opacity: 0.5; filter: grayscale(1); }
+.tc-name { font-weight: bold; }
+.tc-bar { height: 0.5rem; background: var(--tc-bg); border-radius: 0.25rem; overflow: hidden; margin-top: 0.25rem; }
+.tc-bar-fill { height: 100%; }
+.tc-hp .tc-bar-fill { background: var(--tc-hp); }
+.tc-brk .tc-bar-fill { background: var(--tc-brk); }
+.tc-numbers, .tc-label, .tc-stance { color: var(--tc-muted); font-size: 0.8rem; }
+.tc-ap, .tc-momentum { letter-spacing: 0.1em; }
+.tc-statuses { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 1.25rem; }
+.tc-intent { margin-top: 0.25rem; font-style: italic; }
+.tc-controls { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--tc-gap); }
+.tc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; flex: 1; }
+.tc-sublist { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 0.5rem; }
+.tc-action, .tc-end-turn, .tc-choice-option {
+  background: var(--tc-card);
+  color: var(--tc-text);
+  border: 1px solid var(--tc-border);
+  border-radius: 0.25rem;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+}
+.tc-action.tc-open { border-color: var(--tc-accent); }
+.tc-end-turn { border-color: var(--tc-target); }
+.tc-action:disabled, .tc-end-turn:disabled, .tc-choice-option:disabled { opacity: 0.45; cursor: not-allowed; }
+.tc-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border-color: var(--tc-accent); }
+.tc-choice-text { flex-basis: 100%; margin: 0; }
+.tc-log { list-style: none; margin: 0; padding: 0.5rem; background: var(--tc-card); border-radius: 0.5rem; font-size: 0.85rem; }

@@ -12,6 +12,7 @@ let state;
 // Dependencies
 let addLog, updateUI, playTravelAnimation, setScene, preloadScenes;
 let locations, enemies;
+let combat;
 import { getMedbayHealAmount, getScannerBonus, triggerSpaceCombatEvent } from './ship.js';
 
 /**
@@ -27,6 +28,7 @@ export function initLocations(deps) {
     setScene = deps.ui.setScene;
     preloadScenes = deps.ui.preloadScenes;
     enemies = deps.data.enemies;
+    combat = deps.combat;
 }
 
 /**
@@ -194,68 +196,12 @@ function triggerTravelAmbush(factionId, location) {
     // 1. Complete the travel first so the player arrives at the location
     completeTravel(location);
 
-    // 2. Define enemy templates
-    let enemyTemplate;
-    if (factionId === 'corsairs') {
-        enemyTemplate = {
-            name: "Void Corsair Reaver",
-            hp: 60,
-            maxHp: 60,
-            attack: 14,
-            defense: 4,
-            xp: 35,
-            drops: ["Scrap Metal", "Energy Cell"]
-        };
-    } else if (factionId === 'federation') {
-        enemyTemplate = {
-            name: "Federation Patrol Cruiser",
-            hp: 80,
-            maxHp: 80,
-            attack: 12,
-            defense: 7,
-            xp: 40,
-            drops: ["Circuit Board", "Quantum Chip"]
-        };
-    } else if (factionId === 'corsair_bounty_hunter') {
-        enemyTemplate = {
-            name: "Void Corsair Bounty Hunter",
-            hp: 90,
-            maxHp: 90,
-            attack: 16,
-            defense: 5,
-            xp: 50,
-            drops: ["Bounty Hunter Emblem"]
-        };
-    } else {
-        return;
-    }
+    // 2. No written ambush exists for the Syndicate: as before, hostile Syndicate space means a quiet arrival
+    if (factionId === 'syndicate') return;
 
-    // 3. Scale stats
-    const levelScale = 1 + (((state.character.level || 1) - 1) * 0.15);
-    const enemy = {
-        ...enemyTemplate,
-        hp: Math.floor(enemyTemplate.hp * levelScale),
-        maxHp: Math.floor(enemyTemplate.hp * levelScale),
-        attack: Math.floor(enemyTemplate.attack * levelScale)
-    };
-
-    // 4. Start combat
-    state.enemy = enemy;
-    state.character.ap = state.character.maxAp || 3;
-    state.companionCooldown = 0;
-    state.playerStatusEffects = [];
-    state.enemyStatusEffects = [];
-    state.gameState = "combat";
-
+    // 3. The written ambush encounter takes it from here (it throws on an unknown faction)
     addLog(`🚨 AMBUSH! Hostile ${factionId === 'corsairs' ? 'Void Corsair' : (factionId === 'corsair_bounty_hunter' ? 'Void Corsair Bounty Hunter' : 'Federation')} forces intercepted your ship in transit!`);
-
-    import('./ui.js').then(ui => {
-        ui.showScreen("combat");
-        ui.updateUI();
-        import('./combat.js').then(combat => {
-            if (combat.updateCombatUI) combat.updateCombatUI();
-        });
-    });
+    combat.startAmbush(factionId);
 }
 
 /**

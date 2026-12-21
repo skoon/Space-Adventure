@@ -1,12 +1,12 @@
 export const COMPANIONS = {
     vance: {
         id: "vance",
+        combat: { hp: [70, 90, 110], defense: [6, 8, 10], attack: [10, 13, 16], behavior: 'guard', abilities: ['taunt', 'shield', 'strike'] },
         name: "Vance",
         role: "Cyborg Scrapper",
         avatar: "🦾",
         abilityName: "Shield Generator",
-        abilityDesc: "Adds a defense shield (+5 DEF) for 3 turns. Cooldown: 3 turns.",
-        cooldown: 3,
+        abilityDesc: "Fights beside you as a guard: taunts enemies lining up a big hit on you, shields you (+5 DEF for 2 rounds, more at higher levels) or attacks.",
         preferredGifts: ["Data Chip", "Scrap Metal"],
         alliedFaction: "federation",
         cabin: {
@@ -23,16 +23,23 @@ export const COMPANIONS = {
             ],
             trustUp: "Not bad, Captain. I'm starting to like this crew.",
             maxTrust: "I've served on a lot of ships, but this feels like home. Let's conquer the stars."
+        },
+        // Combat log lines: saved/downed replace the generic line; heavy/support fire once per fight on that intent.
+        callouts: {
+            saved: "Good cover, Captain. I owe you one.", // DRAFT
+            heavy: "Big one winding up! Brace, or break it first!", // DRAFT
+            support: "They've got a fixer. Scrap it first.", // DRAFT
+            downed: "Plating's gone... I'm down! Keep fighting!" // DRAFT
         }
     },
     lyra: {
         id: "lyra",
+        combat: { hp: [55, 70, 85], defense: [3, 4, 5], attack: [7, 9, 11], behavior: 'medic', abilities: ['heal', 'cleanse', 'strike'] },
         name: "Dr. Lyra",
         role: "Android Medic",
         avatar: "🔬",
         abilityName: "Nano-Heal",
-        abilityDesc: "Restores 25 HP. Cooldown: 4 turns.",
-        cooldown: 4,
+        abilityDesc: "Fights beside you as a medic: heals whoever drops below 60% HP (+25 HP, more at higher levels), cleanses ailments or attacks.",
         preferredGifts: ["Bio-Gel", "Nanites"],
         alliedFaction: "syndicate",
         cabin: {
@@ -50,6 +57,12 @@ export const COMPANIONS = {
             trustUp: "My trust subroutines have increased in value. Thank you.",
             maxTrust: "You have shown exceptional leadership. My loyalty is mathematically absolute."
         },
+        callouts: {
+            saved: "Intervention logged. Thank you.", // DRAFT
+            heavy: "Energy spike detected. A heavy strike is imminent.", // DRAFT
+            support: "One unit is repairing the others. Prioritize it.", // DRAFT
+            downed: "Critical damage. Entering standby..." // DRAFT
+        },
         interjections: [
             { showIf: { flag: 'killed_queen' },
               text: "That life was a data point we can never recover." }
@@ -57,12 +70,12 @@ export const COMPANIONS = {
     },
     apex: {
         id: "apex",
+        combat: { hp: [60, 75, 90], defense: [4, 5, 6], attack: [12, 15, 18], behavior: 'striker', abilities: ['precision_shot', 'strike'] },
         name: "Apex",
         role: "Human Smuggler",
         avatar: "🔫",
         abilityName: "Precision Shot",
-        abilityDesc: "Deals 20 direct damage to the enemy. Cooldown: 3 turns.",
-        cooldown: 3,
+        abilityDesc: "Fights beside you as a striker: Precision Shot deals 20 damage that ignores defense (more at higher levels), aimed at enemy support units first, then the weakest.",
         preferredGifts: ["Alien Crystal", "Quantum Chip"],
         alliedFaction: "corsairs",
         cabin: {
@@ -79,6 +92,12 @@ export const COMPANIONS = {
             ],
             trustUp: "Ha! You're alright, boss. Let's keep this streak going.",
             maxTrust: "I'd follow you into a black hole. You've got real grit."
+        },
+        callouts: {
+            saved: "Ha! Thanks, boss. Drinks are on me.", // DRAFT
+            heavy: "That one's winding up something nasty. Don't stand there.", // DRAFT
+            support: "Someone's patching them up. Take that one out first.", // DRAFT
+            downed: "I'm hit... I'm out, boss!" // DRAFT
         }
     }
 };
