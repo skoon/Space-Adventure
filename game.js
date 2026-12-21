@@ -4,33 +4,31 @@
  */
 
 // Import all system modules
-import { initCombat, processStatusEffects, encounterEnemy, encounterBoss, encounterEnemyByName, updateCombatUI, playerAttack, playerBlock, playerDodge, useSpecialAbility, endPlayerTurn, enemyTurn, winCombat, triggerCompanionAbility, selectStance, dealStaggerDamage, checkPhaseTransition } from './systems/combat.js';
-import { initQuests, acceptQuest, checkQuestProgress, applyQuestItem } from './systems/quests.js';
-import { initEquipment, getEffectiveStats, equipItem, unequipItem } from './systems/equipment.js';
+import { initCombatController, buildContext, startEncounter, startAmbush, startDerelictFight, startRandomEncounter, performAction, setTarget, endTurn, chooseOption, resumeFromSave } from './systems/combat-controller.js';
+import { initCombatUI, renderCombat } from './systems/ui/combat-ui.js';
+import { getStatusIcon } from './systems/ui/status-icons.js';
+import { initQuests, acceptQuest, checkQuestProgress, applyQuestItem, applyQuestFlagWrites, applyReputation, resolveEncounterStep, getPendingEncounter, offerEncounter, getEffectiveAttribute } from './systems/quests.js';
+import { initEquipment, getEffectiveStats, getGearStats, equipItem, unequipItem } from './systems/equipment.js';
 import { initCharacter, createCharacter, gainXp, getCharacterAvatar, useHealItem, restartGame } from './systems/character.js';
 import { initExploration, simulateExploration, travelDeeper } from './systems/exploration.js';
 import { initEvents, generateRandomEvent, handleEvent } from './systems/events.js';
 import { initSaveLoad, saveGame, loadGame, exportGame, importGame, autoSave, initializeSaveSystem } from './systems/saveload.js';
-import { initUI, showScreen, addLog, updateMissionLog, updateCombatLog, updateUI, getStatusEffectIcon, showLevelUpNotification, hideLevelUpNotification, showVictoryMessage, showSaveMessage, toggleQuestLog, switchQuestTab, startGame, showDialog, hideDialog, showTravelScreen, showSettingsModal, showStatsAllocationUI, closeStatsAllocationUI, allocateStat, showAchievementsUI, closeAchievementsUI, switchShipTab, switchOperationsTab, switchMobileTab, updateQuickCrewPanel, showDerelictScreen, showDialogue, hideDialogue, showDialogueRoll, showEpilogueCrawl } from './systems/ui.js';
-import { initInventory, openCombatItemMenu, closeCombatItemMenu, useCombatItem } from './systems/inventory.js';
+import { initUI, showScreen, addLog, updateMissionLog, updateUI, showLevelUpNotification, hideLevelUpNotification, showVictoryMessage, showSaveMessage, toggleQuestLog, switchQuestTab, startGame, showDialog, hideDialog, showTravelScreen, showSettingsModal, showStatsAllocationUI, closeStatsAllocationUI, allocateStat, showAchievementsUI, closeAchievementsUI, switchShipTab, switchOperationsTab, updateQuickCrewPanel, showDerelictScreen, showDialogue, hideDialogue, showDialogueRoll, showEpilogueCrawl } from './systems/ui.js';
 import { initLocations, travelTo, getLocationDetails, getUnlockedLocations } from './systems/locations.js';
 import { setScene, clearScene, preloadScenes } from './systems/ui/viewscreen.js';
 import { initShop, buyItem, sellItem, getItemPrice, getItemSellPrice, orderItem, claimAllOrders } from './systems/shop.js';
 import { initMarket } from './systems/market.js';
 import { initCrafting, craftItem, discoverRecipe, getKnownRecipes, canCraft } from './systems/crafting.js';
-import { initSettings, getDifficulty, setDifficulty, getShowImages, setShowImages, getLocale, setLocale, getVolume, setVolume, getMuted, setMuted } from './systems/settings.js';
-import { initShip, upgradeModule } from './systems/ship.js';
+import { initSettings, getDifficulty, setDifficulty, getShowImages, setShowImages } from './systems/settings.js';
+import { initShip, upgradeModule, getScannerLevel, getMedbayHealAmount } from './systems/ship.js';
 import { initDerelict, startDerelictRun, exploreRoom, escapeShip, failRun, turnLeft, turnRight, uTurn } from './systems/derelict.js';
-import { initSkills } from './systems/skills.js';
+import { initSkills, hasSkill, getPassiveBonus } from './systems/skills.js';
 import { initUpgrades } from './systems/upgrades.js';
-import { initAchievements } from './systems/achievements.js';
-import { initCompanions, companionInterject } from './systems/companions.js';
-import { initCybernetics } from './systems/cybernetics.js';
-import { initAudio } from './systems/audio.js';
-import { initCodex } from './systems/codex.js';
-import { initCodexUI, showCodexUI, closeCodexUI } from './systems/ui/codex-ui.js';
-import { initCutscene, advanceBeat, skipCutscene } from './systems/cutscene.js';
-import { initCutsceneUI, renderCutscene, hideCutscene } from './systems/ui/cutscene-ui.js';
+import { initAchievements, checkAchievement } from './systems/achievements.js';
+import { initCompanions, companionInterject, getActiveCompanion, getCompanionAbilityValue, resetCompanionTalkFlags, addTrust } from './systems/companions.js';
+import { initCybernetics, getActiveSynergies, getSystemInstability } from './systems/cybernetics.js';
+import { rollRarity } from './systems/rarity.js';
+import { tToken } from './systems/theme-engine.js';
 import { handleInstallImplant, handleUninstallImplant, handleInstallModChip, handleUninstallModChip, handleBuySpecializationPoint } from './systems/ui/cybernetics-ui.js';
 
 import { locations } from './data/locations.js';
@@ -38,6 +36,7 @@ import { enemies, bosses } from './data/enemies.js';
 import { quests } from './data/quests.js';
 import { recipes } from './data/recipes.js';
 import { items } from './data/items.js';
+import { ENCOUNTERS, RANDOM_GROUPS } from './data/encounters.js';
 
 // ============================================
 // GAME DATA
@@ -109,32 +108,6 @@ const elements = {
 const inventoryElement = document.getElementById("inventory");
 const missionLogElement = document.getElementById("missionLog");
 
-// Combat DOM elements
-const combatElements = {
-  playerName: document.getElementById("combatPlayerName"),
-  playerHp: document.getElementById("combatPlayerHp"),
-  playerMaxHp: document.getElementById("combatPlayerMaxHp"),
-  playerAtk: document.getElementById("combatPlayerAtk"),
-  playerDef: document.getElementById("combatPlayerDef"),
-  playerHpBar: document.getElementById("combatHpBar"),
-  playerEnergy: document.getElementById("combatPlayerEnergy"),
-  playerMaxEnergy: document.getElementById("combatPlayerMaxEnergy"),
-  playerEnergyBar: document.getElementById("combatEnergyBar"),
-  playerStatusEffects: document.getElementById("playerStatusEffects"),
-  playerAvatar: document.getElementById("combatPlayerAvatar"),
-  enemyName: document.getElementById("enemyName"),
-  enemyHp: document.getElementById("enemyHp"),
-  enemyMaxHp: document.getElementById("enemyMaxHp"),
-  enemyAtk: document.getElementById("enemyAtk"),
-  enemyDef: document.getElementById("enemyDef"),
-  enemyHpBar: document.getElementById("enemyHpBar"),
-  enemyBreakCurrent: document.getElementById("enemyBreakCurrent"),
-  enemyBreakMax: document.getElementById("enemyBreakMax"),
-  enemyBreakBar: document.getElementById("enemyBreakBar"),
-  enemyStatusEffects: document.getElementById("enemyStatusEffects"),
-  combatLog: document.getElementById("combatLog")
-};
-
 // Year in footer
 document.getElementById("currentYear").textContent = new Date().getFullYear();
 
@@ -150,13 +123,12 @@ function initializeGame() {
   // Game State Variables
   let gameState = "start";
   let character = null;
-  let enemy = null;
   let inventory = [];
   let playerStatusEffects = [];
-  let enemyStatusEffects = [];
   let log = [];
   let currentLocation = "terra_prime";
   let worldFlags = {};
+  let combat = null;
 
   // Create state object with getters/setters
   const state = {
@@ -164,27 +136,25 @@ function initializeGame() {
     set gameState(val) { gameState = val; },
     get character() { return character; },
     set character(val) { character = val; },
-    get enemy() { return enemy; },
-    set enemy(val) { enemy = val; },
     get inventory() { return inventory; },
     set inventory(val) { inventory = val; },
     get playerStatusEffects() { return playerStatusEffects; },
     set playerStatusEffects(val) { playerStatusEffects = val; },
-    get enemyStatusEffects() { return enemyStatusEffects; },
-    set enemyStatusEffects(val) { enemyStatusEffects = val; },
     get log() { return log; },
     set log(val) { log = val; },
     get currentLocation() { return currentLocation; },
     set currentLocation(val) { currentLocation = val; },
     get worldFlags() { return worldFlags; },
-    set worldFlags(val) { worldFlags = val; }
+    set worldFlags(val) { worldFlags = val; },
+    get combat() { return combat; },
+    set combat(val) { combat = val; }
   };
 
   // Initialize all modules
   const deps = {
     state,
     data: { enemies, bosses, quests, items, locations, recipes },
-    dom: { screens, elements, inventoryElement, missionLogElement, combatElements },
+    dom: { screens, elements, inventoryElement, missionLogElement },
     locations: { getUnlockedLocations, travelTo },
     settings: { getDifficulty, setDifficulty, getShowImages, setShowImages, getLocale, setLocale, getVolume, setVolume, getMuted, setMuted }
   };
@@ -215,25 +185,49 @@ function initializeGame() {
     ...deps,
     ui: { addLog, updateUI, showVictoryMessage, showSaveMessage, showDialog, showDialogue, hideDialogue, showDialogueRoll, showEpilogueCrawl },
     companions: { companionInterject },
-    combat: { encounterEnemyByName, encounterBoss },
+    combat: { startEncounter },
+    theme: { tToken },
     character: { gainXp }
   });
 
-  // Initialize Combat
-  initCombat({
+  // Initialize Combat (tactical engine controller and its screen)
+  initCombatController({
     ...deps,
-    ui: { addLog, updateCombatLog, showScreen, updateUI, getStatusEffectIcon, showVictoryMessage, setScene },
-    equipment: { getEffectiveStats },
-    character: { getCharacterAvatar, gainXp },
-    quests: { checkQuestProgress },
-    exploration: { simulateExploration: () => { } } // Placeholder
+    ui: {
+      addLog, showScreen, setScene, showDialogue, hideDialogue, updateUI, showVictoryMessage,
+      showDialog: showSituationCard,
+      showDialogueRoll: showRollInSituationCard,
+      renderCombat: (fight) => renderCombat(fight, buildContext())
+    },
+    encounters: { ENCOUNTERS, RANDOM_GROUPS },
+    rng: () => Math.random(),
+    companions: { getActiveCompanion, getCompanionAbilityValue, resetCompanionTalkFlags, addTrust },
+    equipment: { getGearStats },
+    skills: { hasSkill, getPassiveBonus },
+    cybernetics: { getActiveSynergies, getSystemInstability },
+    character: { getEffectiveAttribute, gainXp },
+    ship: { getScannerLevel, getMedbayHealAmount },
+    theme: { tToken },
+    quests: { applyQuestFlagWrites, applyReputation, checkQuestProgress, resolveEncounterStep },
+    rarity: { rollRarity },
+    achievements: { checkAchievement },
+    derelict: { failRun }
+  });
+  initCombatUI({
+    root: document.getElementById("combatRoot"),
+    getStatusIcon,
+    tToken,
+    onAction: (id) => performAction({ id }), // the screen hands over an action id; the engine takes { id }
+    onTarget: setTarget,
+    onEndTurn: endTurn,
+    onChoice: chooseOption
   });
 
   // Initialize Events
   initEvents({
     ...deps,
     ui: { addLog, updateUI, showDialog, showTravelScreen },
-    combat: { encounterEnemy },
+    combat: { startRandomEncounter },
     character: { gainXp },
     quests: { checkQuestProgress }
   });
@@ -241,7 +235,8 @@ function initializeGame() {
   // Initialize Locations
   initLocations({
     ...deps,
-    ui: { addLog, updateUI, setScene, preloadScenes }
+    ui: { addLog, updateUI, setScene, preloadScenes },
+    combat: { startAmbush }
   });
 
   // Initialize Shop
@@ -260,7 +255,8 @@ function initializeGame() {
   initExploration({
     ...deps,
     ui: { addLog, updateUI },
-    events: { generateRandomEvent, handleEvent }
+    events: { generateRandomEvent, handleEvent },
+    quests: { getPendingEncounter, offerEncounter }
   });
 
   // Re-initialize Character with real simulateExploration
@@ -270,28 +266,11 @@ function initializeGame() {
     exploration: { simulateExploration }
   });
 
-  // Re-initialize Combat with real simulateExploration
-  initCombat({
-    ...deps,
-    ui: { addLog, updateCombatLog, showScreen, updateUI, getStatusEffectIcon, showVictoryMessage, setScene },
-    equipment: { getEffectiveStats },
-    character: { getCharacterAvatar, gainXp },
-    quests: { checkQuestProgress },
-    exploration: { simulateExploration }
-  });
-
   // Initialize Save/Load
   initSaveLoad({
     ...deps,
     ui: { addLog, showSaveMessage, showScreen, updateUI },
-    combat: { updateCombatUI }
-  });
-
-  // Initialize Inventory
-  initInventory({
-    ...deps,
-    ui: { addLog, updateCombatLog, updateUI },
-    combat: { updateCombatUI, enemyTurn, dealStaggerDamage, checkPhaseTransition, winCombat }
+    combat: { resumeFromSave }
   });
 
   // Re-initialize UI with all dependencies
@@ -322,7 +301,7 @@ function initializeGame() {
     ui: { addLog, updateUI, showScreen, showDerelictScreen, setScene, clearScene },
     character: { gainXp },
     quests: { checkQuestProgress },
-    combat: { encounterEnemy, encounterBoss }
+    combat: { startDerelictFight }
   });
 
   // Initialize Skills
@@ -357,23 +336,42 @@ function initializeGame() {
 
   // Initialize Settings
   initSettings();
+}
 
-  // Initialize Audio
-  const audio = initAudio();
-  audio.setVolume(getVolume());
-  audio.mute(getMuted());
+// ============================================
+// COMBAT SITUATION CARD
+// ============================================
 
-  // Initialize Codex & Cutscenes
-  initCodex({
-    ...deps,
-    ui: { addLog }
-  });
-  initCodexUI({ state });
-  initCutsceneUI({ advanceBeat, skipCutscene });
-  initCutscene({
-    state,
-    ui: { renderCutscene, hideCutscene }
-  });
+// A random encounter's Sneak / Talk roll plays inside its situation card. showDialog closes the overlay as soon as
+// an option's action returns, which would hide a roll that has just started, so the card is drawn with
+// showDialogue and stays open while a roll runs; showDialogueRoll closes it when the roll ends.
+let situationRollStarted = false;
+let situationOptionRunning = false;
+
+function showSituationCard(title, text, options) {
+  showDialogue(title, text, options.map(option => ({
+    ...option,
+    action: () => {
+      situationRollStarted = false;
+      situationOptionRunning = true;
+      try {
+        option.action();
+      } finally {
+        situationOptionRunning = false;
+      }
+      if (!situationRollStarted) hideDialogue();
+    }
+  })));
+}
+
+// A roll from inside a fight is already in the combat log as text. Animating it would close whatever dialog opens next.
+function showRollInSituationCard(roll) {
+  if (!situationOptionRunning) {
+    if (roll.onComplete) roll.onComplete();
+    return;
+  }
+  situationRollStarted = true;
+  showDialogueRoll(roll);
 }
 
 // ============================================
@@ -417,19 +415,6 @@ window.unequipItem = unequipItem;
 window.switchQuestTab = switchQuestTab;
 
 
-// Combat functions
-window.encounterBoss = encounterBoss;
-window.playerAttack = playerAttack;
-window.playerBlock = playerBlock;
-window.playerDodge = playerDodge;
-window.useSpecialAbility = useSpecialAbility;
-window.endPlayerTurn = endPlayerTurn;
-window.selectStance = selectStance;
-window.openCombatItemMenu = openCombatItemMenu;
-window.closeCombatItemMenu = closeCombatItemMenu;
-window.useCombatItem = useCombatItem;
-window.closeCombatItemMenu = closeCombatItemMenu;
-window.useCombatItem = useCombatItem;
 window.hideLevelUpNotification = hideLevelUpNotification;
 window.setDifficulty = setDifficulty;
 window.getDifficulty = getDifficulty;
@@ -453,7 +438,6 @@ window.showCodexUI = showCodexUI;
 window.closeCodexUI = closeCodexUI;
 
 // Companion functions
-window.triggerCompanionAbility = triggerCompanionAbility;
 window.switchShipTab = switchShipTab;
 window.switchOperationsTab = switchOperationsTab;
 window.switchMobileTab = switchMobileTab;

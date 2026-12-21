@@ -12,21 +12,9 @@ import {
     buySpecializationPoint
 } from '../../systems/character.js';
 
-import {
-    initCombat,
-    playerAttack,
-    enemyTurn,
-    processStatusEffects,
-    useOverdriveStrikes,
-    useSystemOverride,
-    checkEmergencyNanites
-} from '../../systems/combat.js';
-
 // Mock dependencies
 const mockLog = jest.fn();
 const mockUpdateUI = jest.fn();
-const mockUpdateCombatLog = jest.fn();
-const mockUpdateCombatUI = jest.fn();
 
 const mockState = {
     character: {
@@ -56,35 +44,14 @@ const mockState = {
         equipment: { weapon: null, armor: null, accessory: null }
     },
     inventory: ['Quantum Chip', 'Quantum Chip'],
-    enemy: {
-        name: 'Space Raider',
-        hp: 100,
-        maxHp: 100,
-        attack: 8,
-        defense: 2,
-        breakMax: 50,
-        breakCurrent: 50
-    },
-    playerStatusEffects: [],
-    enemyStatusEffects: [],
     gameState: 'exploring',
     currentLocation: 'terra_prime'
-};
-
-const mockCombatElements = {
-    playerName: {}, playerHp: {}, playerMaxHp: {}, playerAtk: {}, playerDef: {},
-    playerEnergy: {}, playerMaxEnergy: {}, playerHpBar: { style: {} }, playerEnergyBar: { style: {} },
-    playerStatusEffects: { innerHTML: '', appendChild: jest.fn() }, playerAvatar: {},
-    enemyName: {}, enemyHp: {}, enemyMaxHp: {}, enemyAtk: {}, enemyDef: {}, enemyHpBar: { style: {} },
-    combatLog: {}
 };
 
 const mockUiDeps = {
     addLog: mockLog,
     updateUI: mockUpdateUI,
-    updateCombatLog: mockUpdateCombatLog,
     showScreen: jest.fn(),
-    getStatusEffectIcon: jest.fn().mockReturnValue('ICON'),
     showVictoryMessage: jest.fn(),
     showDialog: jest.fn(),
     showLevelUpNotification: jest.fn(),
@@ -111,17 +78,6 @@ describe('Tech Tree Specialization System', () => {
         mockState.character.maxAp = 3;
         mockState.inventory = ['Quantum Chip', 'Quantum Chip'];
         mockState.gameState = 'exploring';
-        mockState.enemy = {
-            name: 'Space Raider',
-            hp: 100,
-            maxHp: 100,
-            attack: 8,
-            defense: 2,
-            breakMax: 50,
-            breakCurrent: 50
-        };
-        mockState.playerStatusEffects = [];
-        mockState.enemyStatusEffects = [];
 
         initSkills({
             state: mockState,
@@ -132,32 +88,6 @@ describe('Tech Tree Specialization System', () => {
             state: mockState,
             ui: mockUiDeps,
             exploration: { simulateExploration: jest.fn() }
-        });
-
-        initCombat({
-            state: mockState,
-            data: {
-                enemies: [{ name: 'Space Raider', hp: 50, attack: 20, defense: 2, locations: ['terra_prime'] }],
-                bosses: []
-            },
-            dom: { combatElements: mockCombatElements },
-            ui: mockUiDeps,
-            equipment: {
-                getEffectiveStats: () => ({ attack: 10, defense: 5 })
-            },
-            character: {
-                getCharacterAvatar: () => 'AVATAR',
-                gainXp: jest.fn()
-            },
-            quests: {
-                checkQuestProgress: jest.fn()
-            },
-            exploration: {
-                simulateExploration: jest.fn()
-            },
-            settings: {
-                getDifficulty: () => ({ enemyHpModifier: 1.0, enemyDmgModifier: 1.0 })
-            }
         });
     });
 
@@ -205,7 +135,8 @@ describe('Tech Tree Specialization System', () => {
         expect(hasSpecialization('spec_overdrive_strikes')).toBe(true);
     });
 
-    test('Heavy Combat specializations boost defense and break stagger damage in combat', () => {
+    // The engine applies the stagger bonus: tests/systems/combat/actions_basic.test.js and actions_kits.test.js.
+    test('Heavy Combat specializations grant +5 defense and +20% stagger', () => {
         mockState.character.specializationPoints = 2;
         unlockSpecialization('spec_colossus_plating');
         unlockSpecialization('spec_staggering_force');
@@ -213,90 +144,27 @@ describe('Tech Tree Specialization System', () => {
         // Defense passive bonus should be active (+5)
         expect(getSpecializationPassiveBonus('defense')).toBe(5);
 
-        // Basic attack stagger damage: base Berserker stagger is 20.
-        // Staggering Force adds +20% break multiplier.
-        // 20 * 1.20 = 24.
-        mockState.combatStance = "Berserker";
-        playerAttack(); // Performs basic attack
-        
-        // Raiders breakCurrent starts at 50, deals 24 stagger damage. 50 - 24 = 26.
-        expect(mockState.enemy.breakCurrent).toBe(26);
+        expect(getSpecializationPassiveBonus('staggerMultiplier')).toBeCloseTo(0.2);
     });
 
-    test('Overdrive Strikes deals 1.8x damage and high stagger damage in combat', () => {
-        mockState.character.specializationPoints = 4;
-        unlockSpecialization('spec_colossus_plating');
-        unlockSpecialization('spec_staggering_force');
-        unlockSpecialization('spec_overdrive_strikes');
-
-        mockState.character.energy = 50;
-        mockState.character.ap = 3;
-
-        // Execute Overdrive Strikes
-        useOverdriveStrikes();
-
-        expect(mockState.character.ap).toBe(1); // costs 2 AP
-        expect(mockState.character.energy).toBe(20); // costs 30 energy
-        
-        // Raider defense is 2. Warrior attack stats is 10.
-        // Base damage = 10 - 2 = 8.
-        // Overdrive Strikes damage multiplier is 1.8x.
-        // 8 * 1.8 = 14 damage.
-        expect(mockState.enemy.hp).toBe(86); // 100 - 14 damage
-
-        // Stagger damage: base stagger is 40. With Staggering Force (+20%), it deals 40 * 1.2 = 48 stagger damage.
-        // Raider break current was 50. 50 - 48 = 2.
-        expect(mockState.enemy.breakCurrent).toBe(2);
-    });
-
-    test('System Override stuns the enemy', () => {
-        mockState.character.specializationPoints = 4;
-        unlockSpecialization('spec_system_infiltrator');
-        unlockSpecialization('spec_energy_siphon');
-        unlockSpecialization('spec_system_override');
-
-        mockState.character.energy = 60;
-        mockState.character.ap = 3;
-
-        useSystemOverride();
-
-        expect(mockState.character.ap).toBe(1); // costs 2 AP
-        expect(mockState.character.energy).toBe(20); // costs 40 energy
-        expect(mockState.enemyStatusEffects).toContainEqual(expect.objectContaining({ type: "stunned", duration: 1 }));
-    });
-
-    test('Nano-Biotech passives regenerate HP and protect player at low health', () => {
+    // The engine applies them: tests/systems/combat/engine_rounds.test.js (turnRegen, glitch, Emergency Nanites).
+    test('Nano-Biotech passives: 3 HP regen, glitch immunity, 40 HP emergency heal', () => {
         mockState.character.specializationPoints = 4;
         unlockSpecialization('spec_cellular_regen');
         unlockSpecialization('spec_immunology_overclock');
         unlockSpecialization('spec_emergency_nanites');
 
-        // Test cellular regeneration on processStatusEffects tick
-        mockState.character.hp = 50;
-        processStatusEffects();
-        expect(mockState.character.hp).toBe(53); // restores 3 HP
-
-        // Test Emergency Nanites cheat-death/low HP trigger
-        mockState.character.hp = 15; // below 20% threshold
-        mockState.emergencyNanitesTriggered = false;
-
-        checkEmergencyNanites();
-
-        expect(mockState.character.hp).toBe(55); // 15 + 40 emergency heal
-        expect(mockState.playerStatusEffects).toContainEqual(expect.objectContaining({ type: "defenseBoost", value: 20 }));
-        expect(mockState.emergencyNanitesTriggered).toBe(true);
+        expect(getSpecializationPassiveBonus('turnRegen')).toBe(3);
+        expect(getSpecializationPassiveBonus('glitchImmunity')).toBe(1);
+        expect(getSpecializationPassiveBonus('emergencyHeal')).toBe(40);
     });
 
-    test('Energy Siphon drains energy on basic attacks', () => {
+    // The engine turns it into Momentum: tests/systems/combat/actions_kits.test.js.
+    test('Energy Siphon turns on the siphon passive', () => {
         mockState.character.specializationPoints = 2;
         unlockSpecialization('spec_system_infiltrator');
         unlockSpecialization('spec_energy_siphon');
 
-        mockState.character.energy = 40;
-        mockState.character.ap = 3;
-
-        playerAttack(); // costs 2 AP
-
-        expect(mockState.character.energy).toBe(45); // restored +5 energy
+        expect(getSpecializationPassiveBonus('energySiphon')).toBeGreaterThan(0);
     });
 });

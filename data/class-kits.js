@@ -1,0 +1,40 @@
+export const CLASS_KITS = {
+    Warrior: ['sunder', 'power_strike'],
+    Rogue: ['mark', 'assassinate'],
+    Scientist: ['stasis', 'shield_boost']
+};
+
+export const COMBAT_ACTIONS = {
+    sunder: { label: 'Sunder', icon: '🪓', ap: 1, momentum: 0, target: 'enemy',
+        applyStatus: { type: 'exposed', duration: 2 }, setup: 'exposed' },
+    power_strike: { label: 'Power Strike', icon: '💪', ap: 2, momentum: 3, target: 'enemy',
+        damage: { multiplier: 1.5 }, stagger: 40 },
+    whirlwind: { label: 'Whirlwind', icon: '🌪️', ap: 2, momentum: 4, target: 'allEnemies',
+        requires: { skill: 'warrior_whirlwind' }, damage: { multiplier: 1.0 }, stagger: 25 },
+    shield_wall: { label: 'Shield Wall', icon: '🛡️', ap: 1, momentum: 2, target: 'self',
+        requires: { skill: 'warrior_shield_wall' }, allyStatus: { type: 'defenseBoost', value: 8, duration: 2 } },
+    mark: { label: 'Mark', icon: '🎯', ap: 1, momentum: 0, target: 'enemy',
+        applyStatus: { type: 'marked', duration: 2 }, setup: 'marked' },
+    assassinate: { label: 'Assassinate', icon: '🗡️', ap: 2, momentum: 3, target: 'enemy',
+        damage: { multiplier: 2.5, guaranteedCrit: true }, stagger: 20 },
+    shadow_strike: { label: 'Shadow Strike', icon: '🌑', ap: 2, momentum: 3, target: 'enemy',
+        requires: { skill: 'rogue_shadowstrike' }, damage: { multiplier: 2 },
+        applyStatus: { type: 'poison', damage: 8, duration: 3 }, stagger: 20 },
+    smoke_bomb: { label: 'Smoke Bomb', icon: '💨', ap: 1, momentum: 2, target: 'self',
+        requires: { skill: 'rogue_smoke_bomb' }, allyStatus: { type: 'evade', charges: 1, duration: 2 } },
+    stasis: { label: 'Stasis', icon: '⏳', ap: 1, momentum: 2, target: 'enemy', delay: true },
+    shield_boost: { label: 'Shield Boost', icon: '🔰', ap: 2, momentum: 2, target: 'ally',
+        allyStatus: { type: 'defenseBoost', value: 5, duration: 3 } },
+    overload: { label: 'Overload', icon: '⚡', ap: 2, momentum: 4, target: 'enemy',
+        requires: { skill: 'sci_overload' }, damage: { multiplier: 2, damageType: 'Plasma' },
+        applyStatus: { type: 'defenseBreak', value: 'half', duration: 2 }, stagger: 30 },
+    nanite_repair: { label: 'Nanite Repair', icon: '💉', ap: 1, momentum: 3, target: 'ally',
+        requires: { skill: 'sci_nanite_repair' }, heal: { amount: 40, cleanse: true } },
+    acid_spray: { label: 'Acid Spray', icon: '🧪', ap: 1, momentum: 2, target: 'enemy',
+        requires: { skill: 'sci_acid_spray' }, damage: { multiplier: 1.5, damageType: 'Plasma' },
+        applyStatus: { type: 'melted', duration: 3 }, stagger: 15 },
+    overdrive_strikes: { label: 'Overdrive Strikes', icon: '💥', ap: 2, momentum: 3, target: 'enemy',
+        requires: { spec: 'spec_overdrive_strikes' }, damage: { multiplier: 1.8 }, stagger: 40 },
+    system_override: { label: 'System Override', icon: '🖥️', ap: 2, momentum: 4, target: 'enemy',
+        requires: { spec: 'spec_system_override' }, stun: true }
+};

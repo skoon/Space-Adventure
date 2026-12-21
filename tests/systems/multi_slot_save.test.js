@@ -171,10 +171,12 @@ describe('Multi-Slot Save & Exit System', () => {
     });
 
     test('exitToMainMenu cleans up state and navigates to start screen', () => {
+        mockState.combat = { round: 3 };
         exitToMainMenu();
 
         expect(mockState.character).toBeNull();
         expect(mockState.enemy).toBeNull();
+        expect(mockState.combat).toBeNull();
         expect(mockState.inventory).toHaveLength(0);
         expect(mockState.gameState).toBe('start');
         expect(mockUi.showScreen).toHaveBeenCalledWith('start');
@@ -193,12 +195,14 @@ describe('Multi-Slot Save & Exit System', () => {
         mockState.companions = { vance: { unlocked: true, level: 3 } };
         mockState.activeCompanion = 'vance';
         mockState.companionCooldown = 5;
+        mockState.combat = { round: 3 };
 
         startNewGame(2);
 
         expect(mockState.activeSaveSlot).toBe(2);
         expect(mockState.character).toBeNull();
         expect(mockState.enemy).toBeNull();
+        expect(mockState.combat).toBeNull();
         expect(mockState.inventory).toHaveLength(0);
         expect(mockState.log).toHaveLength(0);
         expect(mockState.playerStatusEffects).toHaveLength(0);

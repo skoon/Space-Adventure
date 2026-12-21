@@ -4,6 +4,7 @@
  */
 
 import { items } from '../data/items.js';
+import { ENCOUNTERS } from '../data/encounters.js';
 import { IMPLANTS, getModStatsBonus } from './cybernetics.js';
 import { getSpecializationPassiveBonus } from './skills.js';
 
@@ -127,8 +128,8 @@ export function checkQuestProgress(type, target, amount) {
             }
         }
 
-        // Choice steps do not progress via standard game events; they are processed via dialog choices
-        if (targetType === "choice") return;
+        // Choice and encounter steps do not progress via standard game events; dialogs and fight outcomes drive them
+        if (targetType === "choice" || targetType === "encounter") return;
 
         if (targetType === type && targetTarget === target) {
             const currentProgress = activeQuest.progress;
@@ -187,7 +188,7 @@ export function completeStep(questId) {
 
     // Advance Step
     activeQuest.progress = 0;
-    activeQuest.currentStep = currentStepIndex + 1;
+    setCurrentStep(activeQuest, currentStepIndex + 1);
     advanceToVisibleStep(questId);
 
     addLog(`✅ Quest Step Completed!`);
@@ -472,6 +473,14 @@ export function checkChoiceRequirements(requires) {
 }
 
 /**
+ * The only place currentStep changes. encounterDone belongs to one step, so it resets with it.
+ */
+function setCurrentStep(activeQuest, index) {
+    activeQuest.currentStep = index;
+    delete activeQuest.encounterDone;
+}
+
+/**
  * Skip currentStep forward past any step whose showIf fails.
  */
 export function advanceToVisibleStep(questId) {
@@ -481,7 +490,7 @@ export function advanceToVisibleStep(questId) {
     while (activeQuest.currentStep < quest.steps.length) {
         const step = quest.steps[activeQuest.currentStep];
         if (step.showIf && !checkChoiceRequirements(step.showIf)) {
-            activeQuest.currentStep++;
+            setCurrentStep(activeQuest, activeQuest.currentStep + 1);
         } else {
             break;
         }
@@ -508,6 +517,19 @@ export function resolveVariantText(variants, fallback) {
 export function resolveDialogText(dialog) {
     if (!dialog) return '';
     return resolveVariantText(dialog.variants, dialog.text);
+}
+
+/**
+ * Add faction reputation deltas (clamped to -100..100) and log each change.
+ */
+export function applyReputation(reputation) {
+    if (!reputation || !state.character.factions) return;
+    for (const [factionId, amount] of Object.entries(reputation)) {
+        state.character.factions[factionId] = (state.character.factions[factionId] || 0) + amount;
+        state.character.factions[factionId] = Math.max(-100, Math.min(100, state.character.factions[factionId]));
+        const sign = amount >= 0 ? '+' : '';
+        addLog(`Reputation: ${factionId.toUpperCase()} ${sign}${amount}`);
+    }
 }
 
 /**
@@ -602,16 +624,126 @@ export function triggerChoiceStepIfActive(questId) {
     if (currentStepIndex >= quest.steps.length) return;
 
     const step = quest.steps[currentStepIndex];
-    if (step && step.type === "choice") {
+    const encounterId = getStepEncounterId(step, activeQuest);
+    if (step && (step.type === "choice" || encounterId)) {
         // Prevent story-branching choices from triggering automatically in the void.
         // They must be triggered at the NPC.
-        const isSpecialBranchingQuest = questId === "quest_branch_01" || questId === "story_act2_fed" || questId === "story_act2_cor" || questId === "story_act2_syn" || questId === "story_act3";
-        if (isSpecialBranchingQuest && !activeQuest.atNpc) {
+        if (isSpecialBranchingQuest(questId) && !activeQuest.atNpc) {
             // Do not pop up the dialog. Instead, log that they need to return.
             addLog(`[!] NARRATIVE EVENT READY: Return to the sector liaison/NPC in their district to proceed with '${quest.title}'.`);
             return;
         }
-        showBranchingChoiceDialog(questId, step);
+        if (encounterId) {
+            // A fight bound to a planet is offered there, by exploring (getPendingEncounter).
+            if (!isOnQuestPlanet(quest, state.currentLocation)) return;
+            offerEncounter(questId);
+        } else {
+            showBranchingChoiceDialog(questId, step);
+        }
+    }
+}
+
+function isSpecialBranchingQuest(questId) {
+    return questId === "quest_branch_01" || questId === "story_act2_fed" || questId === "story_act2_cor" || questId === "story_act2_syn" || questId === "story_act3";
+}
+
+function isOnQuestPlanet(quest, locationId) {
+    return !quest.requiredPlanet || quest.requiredPlanet === locationId;
+}
+
+/**
+ * The encounter id a step is waiting on: an encounter step, or a choice step whose
+ * encounterBefore fight is not done yet. null when the step needs no fight.
+ */
+function getStepEncounterId(step, activeQuest) {
+    if (!step) return null;
+    if (step.type === 'encounter') return step.encounter;
+    if (step.type === 'choice' && step.encounterBefore && !activeQuest.encounterDone) return step.encounterBefore;
+    return null;
+}
+
+/**
+ * Show the briefing for the quest's pending encounter, with Engage / Not yet.
+ */
+export function offerEncounter(questId) {
+    const quest = quests[questId];
+    const activeQuest = state.character?.activeQuests?.[questId];
+    if (!quest || !activeQuest) throw new Error(`offerEncounter: quest '${questId}' is not active`);
+    if (!isOnQuestPlanet(quest, state.currentLocation)) {
+        throw new Error(`offerEncounter: quest '${questId}' fights at ${quest.requiredPlanet}, not ${state.currentLocation}`);
+    }
+
+    const encounterId = getStepEncounterId(quest.steps[activeQuest.currentStep || 0], activeQuest);
+    if (!encounterId) throw new Error(`offerEncounter: quest '${questId}' has no pending encounter`);
+
+    const encounter = ENCOUNTERS[encounterId];
+    if (!encounter) throw new Error(`offerEncounter: unknown encounter '${encounterId}'`);
+    if (!encounter.title || !encounter.briefing) {
+        throw new Error(`offerEncounter: encounter '${encounterId}' needs a title and briefing`);
+    }
+
+    showDialog(encounter.title, encounter.briefing, [
+        { text: deps.theme.tToken('combatEngage'), action: () => deps.combat.startEncounter(encounterId, { questId }) },
+        { text: deps.theme.tToken('combatNotYet'), action: () => addLog('The fight waits; explore to engage.') }
+    ]);
+}
+
+/**
+ * The first active quest with a fight waiting at this location, or null.
+ * Branching quests are excluded: they offer their fight at their NPC.
+ */
+export function getPendingEncounter(locationId) {
+    if (!state.character) return null;
+    for (const [questId, activeQuest] of Object.entries(state.character.activeQuests)) {
+        const quest = quests[questId];
+        if (!quest || !quest.steps || isSpecialBranchingQuest(questId)) continue;
+        if (quest.requiredPlanet && quest.requiredPlanet !== locationId) continue;
+        if (getStepEncounterId(quest.steps[activeQuest.currentStep || 0], activeQuest)) return { questId };
+    }
+    return null;
+}
+
+/**
+ * Apply the outcome of a fight the controller started with this questId.
+ * @param {'win'|'lose'|'setback'} result
+ * @param {string} encounterId the encounter that just ended
+ */
+export function resolveEncounterStep(questId, result, encounterId) {
+    if (typeof encounterId !== 'string' || !encounterId) {
+        throw new Error('resolveEncounterStep: encounterId is required');
+    }
+    if (!['win', 'lose', 'setback'].includes(result)) {
+        throw new Error(`resolveEncounterStep: unknown result '${result}'`);
+    }
+    const quest = quests[questId];
+    const activeQuest = state.character?.activeQuests?.[questId];
+    if (!quest || !activeQuest) return;
+
+    const step = quest.steps[activeQuest.currentStep || 0];
+    // Any other fight came from a choice's triggerCombat: the quest has already advanced past it.
+    if (getStepEncounterId(step, activeQuest) !== encounterId) {
+        triggerChoiceStepIfActive(questId);
+        return;
+    }
+    if (result === 'setback') return;
+
+    if (step.type === 'encounter') {
+        if (result === 'win') {
+            completeStep(questId);
+        } else {
+            activeQuest.progress = 0;
+            setCurrentStep(activeQuest, activeQuest.currentStep + 1);
+            advanceToVisibleStep(questId);
+            if (activeQuest.currentStep >= quest.steps.length) {
+                completeQuest(questId);
+            } else {
+                updateUI();
+                triggerChoiceStepIfActive(questId);
+            }
+        }
+    } else {
+        activeQuest.encounterDone = true;
+        triggerChoiceStepIfActive(questId);
     }
 }
 
@@ -630,6 +762,9 @@ export function evaluateChoice(questId, choiceIndex) {
 
     const choice = step.choices[choiceIndex];
     if (!choice) return;
+    if (choice.triggerCombat && !choice.triggerCombat.encounter) {
+        throw new Error(`Quest '${questId}' step ${currentStepIndex} choice ${choiceIndex}: triggerCombat needs an encounter id`);
+    }
 
     if (!checkChoiceRequirements(choice.requires)) {
         addLog("❌ Check failed. You do not meet the requirements.");
@@ -697,14 +832,7 @@ export function evaluateChoice(questId, choiceIndex) {
         }
 
         // Apply Faction reputation
-        if (choice.reputation && state.character.factions) {
-            for (const [factionId, amount] of Object.entries(choice.reputation)) {
-                state.character.factions[factionId] = (state.character.factions[factionId] || 0) + amount;
-                state.character.factions[factionId] = Math.max(-100, Math.min(100, state.character.factions[factionId]));
-                const sign = amount >= 0 ? '+' : '';
-                addLog(`Reputation: ${factionId.toUpperCase()} ${sign}${amount}`);
-            }
-        }
+        applyReputation(choice.reputation);
 
         // Apply NPC disposition
         if (choice.disposition && state.character.npcs) {
@@ -775,7 +903,7 @@ export function evaluateChoice(questId, choiceIndex) {
 
         // Advance step
         activeQuest.progress = 0;
-        activeQuest.currentStep = nextStepVal;
+        setCurrentStep(activeQuest, nextStepVal);
         advanceToVisibleStep(questId);
 
         addLog(`✅ Quest Choice Processed!`);
@@ -785,18 +913,17 @@ export function evaluateChoice(questId, choiceIndex) {
             completeQuest(questId);
         } else {
             updateUI();
-            // Trigger new step immediately if it is a choice step
-            triggerChoiceStepIfActive(questId);
+            // The fight comes first; resolveEncounterStep offers the new step afterwards
+            if (!triggerCombatData) {
+                // Trigger new step immediately if it is a choice step
+                triggerChoiceStepIfActive(questId);
+            }
         }
 
         // Trigger combat if specified
         if (triggerCombatData) {
             setTimeout(() => {
-                if (triggerCombatData.boss && !triggerCombatData.enemyName) {
-                    deps.combat.encounterBoss();
-                } else {
-                    deps.combat.encounterEnemyByName(triggerCombatData.enemyName, { boss: !!triggerCombatData.boss });
-                }
+                deps.combat.startEncounter(triggerCombatData.encounter, { questId });
             }, 150);
         }
     };

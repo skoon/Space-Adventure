@@ -278,27 +278,25 @@ export function exploreRoom() {
     updateUI();
 }
 
-function triggerCombat() {
-    // Save current location momentarily to force derelict enemies
+// Starts a fight while the location reads "derelict"; the real location comes back even if starting it throws.
+function fightAboard(startFight) {
     const originalLocation = state.currentLocation;
     state.currentLocation = "derelict";
-    
-    // We encounter enemy using standard combat system
+    try {
+        startFight();
+    } finally {
+        state.currentLocation = originalLocation;
+    }
+}
+
+function triggerCombat() {
     addLog("⚠️ Hostiles detected!");
-    deps.combat.encounterEnemy();
-    
-    // Restore location
-    state.currentLocation = originalLocation;
+    fightAboard(() => deps.combat.startDerelictFight());
 }
 
 function triggerBossCombat() {
-    const originalLocation = state.currentLocation;
-    state.currentLocation = "derelict";
-    
     addLog("🚨 WARNING: ANOMALY SOURCE DETECTED! You have entered the central chamber!");
-    deps.combat.encounterBoss();
-    
-    state.currentLocation = originalLocation;
+    fightAboard(() => deps.combat.startDerelictFight({ boss: true }));
 }
 
 function findLoot() {

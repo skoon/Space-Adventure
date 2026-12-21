@@ -27,7 +27,7 @@ const mockUi = {
 };
 
 const mockCombat = {
-    encounterEnemy: jest.fn()
+    startRandomEncounter: jest.fn()
 };
 
 const deps = {

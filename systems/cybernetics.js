@@ -301,7 +301,7 @@ export function getActiveSynergies() {
         synergies.push({
             id: 'target_lock',
             name: 'Target Lock',
-            description: 'In Berserker stance, each non-critical hit increases Crit Chance by +20% (stacks until next Critical Hit).'
+            description: 'In Berserker stance, each basic attack that does not crit adds +20% Crit Chance until your next Critical Hit.'
         });
     }
 
@@ -310,7 +310,7 @@ export function getActiveSynergies() {
         synergies.push({
             id: 'nanite_shielding',
             name: 'Nanite Shielding',
-            description: "Dr. Lyra's Nano-Heal also grants you a Shield Boost (+6 DEF) for 2 turns."
+            description: "Dr. Lyra's heals also give you +6 DEF for 2 rounds."
         });
     }
 
@@ -319,7 +319,7 @@ export function getActiveSynergies() {
         synergies.push({
             id: 'cybernetic_overcharge',
             name: 'Cybernetic Overcharge',
-            description: 'Reduces the Energy cost of all active abilities by 10.'
+            description: 'Specials cost 1 less Momentum (minimum 1).'
         });
     }
 
@@ -328,7 +328,7 @@ export function getActiveSynergies() {
         synergies.push({
             id: 'neural_overdrive',
             name: 'Neural Overdrive',
-            description: 'Grants a 20% chance to refund 1 AP after using an active class ability.'
+            description: 'Grants a 20% chance to refund 1 AP after using a class action or active skill.'
         });
     }
 

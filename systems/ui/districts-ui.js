@@ -451,8 +451,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept Mission: The Awakening",
                         action: () => {
-                            acceptQuest(story01Id);
                             hideDialogue();
+                            acceptQuest(story01Id);
                         }
                     },
                     {
@@ -503,8 +503,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept Mission: The Diplomatic Crisis",
                         action: () => {
-                            acceptQuest(questBranch01Id);
                             hideDialogue();
+                            acceptQuest(questBranch01Id);
                         }
                     },
                     { text: "I need to prepare first.", action: hideDialogue }
@@ -569,8 +569,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept Mission: Act II: Federation Patrol",
                         action: () => {
-                            acceptQuest(storyAct2FedId);
                             hideDialogue();
+                            acceptQuest(storyAct2FedId);
                         }
                     },
                     { text: "I'll return shortly.", action: hideDialogue }
@@ -615,8 +615,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept: Act III: The Galactic Crucible",
                         action: () => {
-                            acceptQuest(storyAct3Id);
                             hideDialogue();
+                            acceptQuest(storyAct3Id);
                         }
                     },
                     { text: "Readying hyperdrive. (Close)", action: hideDialogue }
@@ -647,8 +647,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept Mission: Act II: The Smuggler's Run",
                         action: () => {
-                            acceptQuest(storyAct2CorId);
                             hideDialogue();
+                            acceptQuest(storyAct2CorId);
                         }
                     },
                     { text: "Not just yet.", action: hideDialogue }
@@ -693,8 +693,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept: Act III: The Galactic Crucible",
                         action: () => {
-                            acceptQuest(storyAct3Id);
                             hideDialogue();
+                            acceptQuest(storyAct3Id);
                         }
                     },
                     { text: "I'm on my way.", action: hideDialogue }
@@ -725,8 +725,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept Mission: Act II: Syndicate Contract",
                         action: () => {
-                            acceptQuest(storyAct2SynId);
                             hideDialogue();
+                            acceptQuest(storyAct2SynId);
                         }
                     },
                     { text: "I must decline for now.", action: hideDialogue }
@@ -771,8 +771,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept: Act III: The Galactic Crucible",
                         action: () => {
-                            acceptQuest(storyAct3Id);
                             hideDialogue();
+                            acceptQuest(storyAct3Id);
                         }
                     },
                     { text: "Calculations loaded. (Close)", action: hideDialogue }
@@ -805,8 +805,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Enter the Summit (Accept: Act III: The Galactic Crucible)",
                         action: () => {
-                            acceptQuest(storyAct3Id);
                             hideDialogue();
+                            acceptQuest(storyAct3Id);
                         }
                     },
                     { text: "I need a moment to prepare my statement.", action: hideDialogue }
@@ -871,8 +871,8 @@ export function talkToNPC(npcId) {
                     {
                         text: "Accept: Scavenger's Gamble",
                         action: () => {
-                            acceptQuest(questBranch02Id);
                             hideDialogue();
+                            acceptQuest(questBranch02Id);
                         }
                     },
                     { text: "No thanks, sounds illegal.", action: hideDialogue }

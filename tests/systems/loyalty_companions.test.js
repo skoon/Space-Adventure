@@ -7,10 +7,6 @@ jest.mock('../../systems/ui.js', () => ({
     showDialogueRoll: jest.fn()
 }));
 
-jest.mock('../../systems/combat.js', () => ({
-    updateCombatUI: jest.fn()
-}));
-
 import {
     initCompanions,
     recruitCompanion,
@@ -113,7 +109,7 @@ const mockDeps = {
         showSaveMessage: jest.fn()
     },
     combat: {
-        updateCombatUI: jest.fn()
+        startAmbush: jest.fn()
     },
     character: {
         gainXp: mockGainXp
@@ -241,6 +237,19 @@ describe('Crew Cabin & Companion Social Loop Integration Tests', () => {
         expect(mockShowDialog).toHaveBeenCalled();
     });
 
+    test('a banter choice made mid-fight still updates the UI', async () => {
+        recruitCompanion("vance");
+        recruitCompanion("lyra");
+        expect(triggerCrewBanter()).toBe(true);
+        const choices = mockShowDialog.mock.calls[mockShowDialog.mock.calls.length - 1][2];
+
+        mockState.gameState = "combat";
+        choices[0].action();
+        await new Promise(resolve => setTimeout(resolve, 0));
+
+        expect(mockUpdateUI).toHaveBeenCalled();
+    });
+
     test('Apex loyalty quest triggers bounty hunter ambush during travel', () => {
         recruitCompanion("apex");
         addTrust("apex", 50);
@@ -251,8 +260,7 @@ describe('Crew Cabin & Companion Social Loop Integration Tests', () => {
         // Travel to Norkon - should guarantee bounty hunter ambush
         const success = travelTo("norkon");
         expect(success).toBe(true);
-        expect(mockState.gameState).toBe("combat");
-        expect(mockState.enemy.name).toBe("Void Corsair Bounty Hunter");
-        expect(mockState.enemy.drops).toContain("Bounty Hunter Emblem");
+        expect(mockState.currentLocation).toBe("norkon");
+        expect(mockDeps.combat.startAmbush).toHaveBeenCalledWith("corsair_bounty_hunter");
     });
 });

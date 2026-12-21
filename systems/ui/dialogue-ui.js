@@ -11,6 +11,8 @@ import { getAudioManager } from '../audio.js';
 let state;
 let updateUI;
 let deps;
+// Bumped each time a dialogue opens, so a caller can tell whether an action opened the next one.
+let dialogueGeneration = 0;
 
 const NPCS = {
     vance: {
@@ -163,11 +165,19 @@ function getMood(npcKey) {
 }
 
 /**
+ * How many dialogues have opened so far.
+ */
+export function getDialogueGeneration() {
+    return dialogueGeneration;
+}
+
+/**
  * Show the immersive dialogue overlay
  */
 export function showDialogue(title, text, options = []) {
     const overlay = document.getElementById("dialogueOverlay");
     if (!overlay) return;
+    dialogueGeneration++;
 
     // Apply temporary hologram flicker animation on load
     const dialogueContainer = overlay.querySelector(".dialogue-container");

@@ -4,12 +4,6 @@ jest.mock('../../systems/ui.js', () => ({
     addLog: jest.fn()
 }));
 
-jest.mock('../../systems/combat.js', () => ({
-    updateCombatUI: jest.fn(),
-    encounterEnemy: jest.fn(),
-    encounterBoss: jest.fn()
-}));
-
 jest.mock('../../systems/ship.js', () => ({
     getScannerBonus: jest.fn(() => 0),
     getMedbayHealAmount: jest.fn(() => 0)
@@ -117,7 +111,7 @@ describe('Branching Quests & Factions Integration tests', () => {
                         choices: [
                             {
                                 text: "Trigger Boss Combat",
-                                triggerCombat: { enemyName: "Void Corsair Reaver", boss: false }
+                                triggerCombat: { encounter: "act1_security_breach" }
                             }
                         ]
                     }
@@ -143,8 +137,9 @@ describe('Branching Quests & Factions Integration tests', () => {
         };
 
         mockCombat = {
-            encounterEnemyByName: jest.fn(),
-            encounterBoss: jest.fn()
+            startEncounter: jest.fn(),
+            startAmbush: jest.fn(),
+            resumeFromSave: jest.fn()
         };
 
         mockDeps = {
@@ -302,7 +297,7 @@ describe('Branching Quests & Factions Integration tests', () => {
             expect(mockState.character.activeQuests['quest_branch_test'].currentStep).toBe(1);
         });
 
-        test('evaluateChoice starts the named enemy fight through the combat system', () => {
+        test('evaluateChoice starts the written encounter through the combat system', () => {
             acceptQuest('quest_branch_test');
             // Advance to step index 1
             mockState.character.activeQuests['quest_branch_test'].currentStep = 1;
@@ -311,34 +306,22 @@ describe('Branching Quests & Factions Integration tests', () => {
             evaluateChoice('quest_branch_test', 0);
             jest.runAllTimers();
 
-            expect(mockCombat.encounterEnemyByName).toHaveBeenCalledWith("Void Corsair Reaver", { boss: false });
-            expect(mockCombat.encounterBoss).not.toHaveBeenCalled();
+            expect(mockCombat.startEncounter).toHaveBeenCalledWith('act1_security_breach', { questId: 'quest_branch_test' });
         });
 
-        test('evaluateChoice passes the boss flag along with a named enemy', () => {
-            mockQuestsData.quest_branch_test.steps[1].choices[0].triggerCombat = { enemyName: "Void Corsair Reaver", boss: true };
-            acceptQuest('quest_branch_test');
-            mockState.character.activeQuests['quest_branch_test'].currentStep = 1;
+        test('evaluateChoice throws on the old enemyName / boss triggerCombat shapes and leaves the quest alone', () => {
+            [{ enemyName: "Void Corsair Reaver", boss: true }, { boss: true }].forEach(legacy => {
+                mockQuestsData.quest_branch_test.steps[1].choices[0].triggerCombat = legacy;
+                acceptQuest('quest_branch_test');
+                mockState.character.activeQuests['quest_branch_test'].currentStep = 1;
 
-            jest.useFakeTimers();
-            evaluateChoice('quest_branch_test', 0);
-            jest.runAllTimers();
+                jest.useFakeTimers();
+                expect(() => evaluateChoice('quest_branch_test', 0)).toThrow(/triggerCombat/);
+                jest.runAllTimers();
 
-            expect(mockCombat.encounterEnemyByName).toHaveBeenCalledWith("Void Corsair Reaver", { boss: true });
-            expect(mockCombat.encounterBoss).not.toHaveBeenCalled();
-        });
-
-        test('evaluateChoice starts the area boss when a boss trigger names no enemy', () => {
-            mockQuestsData.quest_branch_test.steps[1].choices[0].triggerCombat = { boss: true };
-            acceptQuest('quest_branch_test');
-            mockState.character.activeQuests['quest_branch_test'].currentStep = 1;
-
-            jest.useFakeTimers();
-            evaluateChoice('quest_branch_test', 0);
-            jest.runAllTimers();
-
-            expect(mockCombat.encounterBoss).toHaveBeenCalled();
-            expect(mockCombat.encounterEnemyByName).not.toHaveBeenCalled();
+                expect(mockState.character.activeQuests['quest_branch_test'].currentStep).toBe(1);
+                expect(mockCombat.startEncounter).not.toHaveBeenCalled();
+            });
         });
 
         test('evaluateChoice throws instead of silently skipping a fight when combat is not wired', () => {
@@ -389,7 +372,7 @@ describe('Branching Quests & Factions Integration tests', () => {
     });
 
     describe('Faction Interplanetary Travel Ambushes', () => {
-        test('travelTo triggers ambush if faction reputation is hostile (< -30) and roll succeeds', async () => {
+        test('travelTo triggers ambush if faction reputation is hostile (< -30) and roll succeeds', () => {
             // Mock Math.random to return 0.2 (which is < 25, meaning 25% chance success)
             jest.spyOn(Math, 'random').mockReturnValue(0.2);
 
@@ -398,27 +381,35 @@ describe('Branching Quests & Factions Integration tests', () => {
             const success = travelTo('xylo_delta');
             expect(success).toBe(true);
 
-            // Wait for async dynamic imports
-            await new Promise(resolve => setTimeout(resolve, 50));
-
             expect(mockState.currentLocation).toBe('xylo_delta');
-            expect(mockState.gameState).toBe('combat');
-            expect(mockState.enemy).toBeDefined();
-            expect(mockState.enemy.name).toBe("Void Corsair Reaver");
+            expect(mockCombat.startAmbush).toHaveBeenCalledWith('corsairs');
         });
 
-        test('travelTo does not trigger ambush if faction reputation is neutral', async () => {
+        test('travelTo does not trigger ambush if faction reputation is neutral', () => {
             jest.spyOn(Math, 'random').mockReturnValue(0.99);
             mockState.character.factions.corsairs = 0;
 
             const success = travelTo('xylo_delta');
             expect(success).toBe(true);
 
-            // Wait for async dynamic imports
-            await new Promise(resolve => setTimeout(resolve, 50));
-
             expect(mockState.gameState).toBe('exploring');
-            expect(mockState.enemy).toBeNull();
+            expect(mockCombat.startAmbush).not.toHaveBeenCalled();
+        });
+
+        test('hostile Syndicate space has no ambush encounter: the ship arrives quietly, as before', () => {
+            mockLocationsData.nebula_outpost = {
+                id: 'nebula_outpost', name: 'Nebula Outpost', description: 'Syndicate port',
+                unlocked: true, travelCost: 0, controllingFaction: 'syndicate'
+            };
+            mockState.character.ship.engineLevel = 2; // slips the hostile-faction blockade
+            mockState.character.factions.syndicate = -100;
+            jest.spyOn(Math, 'random').mockReturnValue(0); // the destination ambush roll hits
+
+            expect(travelTo('nebula_outpost')).toBe(true);
+
+            expect(mockState.currentLocation).toBe('nebula_outpost');
+            expect(mockState.gameState).toBe('exploring');
+            expect(mockCombat.startAmbush).not.toHaveBeenCalled();
         });
     });
 

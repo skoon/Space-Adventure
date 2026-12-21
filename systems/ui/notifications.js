@@ -3,7 +3,7 @@
  * Handles dialogs, alerts, and notifications
  */
 
-import { showDialogue, hideDialogue } from './dialogue-ui.js';
+import { showDialogue, hideDialogue, getDialogueGeneration } from './dialogue-ui.js';
 import { t } from '../theme-engine.js';
 
 let levelUpNotification = null;
@@ -153,13 +153,10 @@ export function showDialog(title, text, options = []) {
             return {
                 ...opt,
                 action: () => {
+                    const shown = getDialogueGeneration();
                     if (opt.action) opt.action();
-                    // If the action is hideDialog, map it to hideDialogue
-                    if (opt.action === hideDialog) {
-                        hideDialogue();
-                    } else {
-                        hideDialogue();
-                    }
+                    // Close this dialogue unless the action opened the next one (a fight intro, an offer, a choice).
+                    if (getDialogueGeneration() === shown) hideDialogue();
                 }
             };
         });

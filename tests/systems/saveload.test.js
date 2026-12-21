@@ -6,6 +6,7 @@ const mockState = {
     character: null,
     inventory: [],
     enemy: null,
+    combat: null,
     log: [],
     playerStatusEffects: [],
     enemyStatusEffects: [],
@@ -21,7 +22,7 @@ const mockUi = {
 };
 
 const mockCombat = {
-    updateCombatUI: jest.fn()
+    resumeFromSave: jest.fn()
 };
 
 const deps = {
@@ -50,6 +51,7 @@ describe('Save/Load System', () => {
         };
         mockState.inventory = ['Scrap Metal', 'Energy Cell'];
         mockState.enemy = null;
+        mockState.combat = null;
         mockState.log = ['Started game'];
         mockState.playerStatusEffects = [];
         mockState.enemyStatusEffects = [];
@@ -101,6 +103,69 @@ describe('Save/Load System', () => {
         expect(savedData.inventory).toContain('Scrap Metal');
         expect(mockUi.addLog).toHaveBeenCalledWith('💾 Game saved successfully!');
         expect(mockUi.showSaveMessage).toHaveBeenCalledWith('Game Saved!');
+    });
+
+    test('saveGame stores the live fight as combat, not the old enemy and status fields', () => {
+        mockState.gameState = 'combat';
+        mockState.combat = { round: 3, enemies: [{ uid: 'e1', name: 'Xenobot', intent: { kind: 'attack' } }] };
+
+        saveGame();
+
+        const savedData = JSON.parse(mockLocalStorage.setItem.mock.calls[0][1]);
+        expect(savedData.combat).toEqual(mockState.combat);
+        expect(savedData).not.toHaveProperty('enemy');
+        expect(savedData).not.toHaveProperty('playerStatusEffects');
+        expect(savedData).not.toHaveProperty('enemyStatusEffects');
+    });
+
+    test('loadGame restores a saved fight and resumes it after the screen is shown', () => {
+        const fight = { round: 2, enemies: [{ uid: 'e1', name: 'Xenobot', intent: { kind: 'heavy' } }] };
+        mockState.gameState = 'combat';
+        mockState.combat = fight;
+        saveGame();
+        mockState.combat = null;
+        mockState.gameState = 'start';
+        mockCombat.resumeFromSave.mockImplementation(() => {
+            expect(mockUi.showScreen).toHaveBeenCalled();
+            expect(mockState.combat).toEqual(fight);
+        });
+
+        expect(loadGame()).toBe(true);
+
+        expect(mockState.gameState).toBe('combat');
+        expect(mockCombat.resumeFromSave).toHaveBeenCalledTimes(1);
+        mockCombat.resumeFromSave.mockReset();
+    });
+
+    test('loadGame drops an old-engine fight: back to exploring, with a log line', () => {
+        const oldSave = {
+            gameState: 'combat',
+            character: { name: 'OldHero', level: 2, skillPoints: 1, ship: { engineLevel: 1 } },
+            inventory: [],
+            enemy: { name: 'Xenobot', hp: 12, maxHp: 40 },
+            playerStatusEffects: [{ type: 'blocking', duration: 1 }],
+            enemyStatusEffects: []
+        };
+        mockLocalStorage.setItem('galacticOdyssey_save', JSON.stringify(oldSave));
+        mockState.combat = { round: 9 };
+
+        expect(loadGame()).toBe(true);
+
+        expect(mockState.gameState).toBe('exploring');
+        expect(mockState.combat).toBeNull();
+        expect(mockUi.showScreen).toHaveBeenCalledWith('exploring');
+        expect(mockUi.addLog).toHaveBeenCalledWith('Your saved fight could not be restored; you are back on patrol.');
+        expect(mockCombat.resumeFromSave).not.toHaveBeenCalled();
+    });
+
+    test('loading an exploring save clears any fight left in memory', () => {
+        saveGame();
+        mockState.combat = { round: 4 };
+
+        expect(loadGame()).toBe(true);
+
+        expect(mockState.combat).toBeNull();
+        expect(mockCombat.resumeFromSave).not.toHaveBeenCalled();
     });
 
     test('saveGame fails and alerts if no character exists', () => {

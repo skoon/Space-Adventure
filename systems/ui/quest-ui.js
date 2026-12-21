@@ -170,6 +170,17 @@ export function showJobBoard() {
 }
 
 /**
+ * Hide Job Board Modal
+ */
+export function hideJobBoard() {
+    const modal = document.getElementById("jobBoardModal");
+    if (!modal) return;
+
+    modal.classList.add("hidden");
+    modal.style.display = "none";
+}
+
+/**
  * Render Job Board Postings
  */
 export function renderJobBoardList() {

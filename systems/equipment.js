@@ -30,7 +30,7 @@ export function initEquipment(deps) {
 /**
  * Get effective stats including equipment bonuses
  */
-export function getEffectiveStats() {
+export function getGearStats() {
     if (!state.character) return { attack: 0, defense: 0 };
 
     let attack = state.character.attack;
@@ -59,19 +59,23 @@ export function getEffectiveStats() {
         }
     }
 
+    return { attack, defense };
+}
+
+/**
+ * Get effective stats: gear stats plus old-engine status buffs
+ */
+export function getEffectiveStats() {
+    if (!state.character) return { attack: 0, defense: 0 };
+
+    let { attack, defense } = getGearStats();
+
     // Add status effects
     const attackBuff = state.playerStatusEffects.find(e => e.type === "attackBoost")?.value || 0;
     const defenseBuff = state.playerStatusEffects.find(e => e.type === "defenseBoost")?.value || 0;
 
     attack += attackBuff;
     defense += defenseBuff;
-
-    // Apply combat stances from Tactical Combat 2.0
-    if (state.combatStance === "Vanguard") {
-        defense += 5;
-    } else if (state.combatStance === "Berserker") {
-        defense = Math.max(0, defense - 3);
-    }
 
     return { attack, defense };
 }

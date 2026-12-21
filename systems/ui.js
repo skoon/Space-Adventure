@@ -58,8 +58,8 @@ export class HUD {
  */
 
 // Import Sub-modules
-import { initLogger, addLog, updateMissionLog, updateCombatLog } from './ui/logger.js';
-import { initQuestUI, toggleQuestLog, switchQuestTab, renderQuestList, showJobBoard } from './ui/quest-ui.js';
+import { initLogger, addLog, updateMissionLog } from './ui/logger.js';
+import { initQuestUI, toggleQuestLog, switchQuestTab, renderQuestList, showJobBoard, hideJobBoard } from './ui/quest-ui.js';
 import { initTravelUI, showTravelScreen, travelToLocation } from './ui/travel-ui.js';
 import { initDistrictsUI, showDistricts } from './ui/districts-ui.js';
 import { initShopUI, showShop, switchShopTab, updateShopUI } from './ui/shop-ui.js';
@@ -90,7 +90,7 @@ import { initMobileUI, switchMobileTab } from './ui/mobile-ui.js';
 
 // Re-export for external use
 export { 
-    addLog, updateMissionLog, updateCombatLog,
+    addLog, updateMissionLog,
     toggleQuestLog, switchQuestTab, renderQuestList,
     showTravelScreen, travelToLocation,
     showShop, switchShopTab, updateShopUI,
@@ -229,6 +229,9 @@ export function showScreen(screenName) {
     if (screenName !== 'combat') {
         clearScene('enemy');
         clearScene('boss');
+    } else {
+        // A fight can start from an offer accepted on the Job Board: nothing stays open over the combat screen.
+        hideJobBoard();
     }
 
     const exitBtn = document.getElementById("exitHeaderBtn");

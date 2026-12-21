@@ -16,10 +16,16 @@ const mockEvents = {
     handleEvent: jest.fn()
 };
 
+const mockQuests = {
+    getPendingEncounter: jest.fn(() => null),
+    offerEncounter: jest.fn()
+};
+
 const deps = {
     state: mockState,
     ui: mockUi,
-    events: mockEvents
+    events: mockEvents,
+    quests: mockQuests
 };
 
 describe('Exploration System', () => {
@@ -79,6 +85,28 @@ describe('Exploration System', () => {
         expect(mockEvents.generateRandomEvent).not.toHaveBeenCalled();
         expect(mockEvents.handleEvent).not.toHaveBeenCalled();
         expect(mockUi.updateUI).not.toHaveBeenCalled();
+    });
+
+    test('a quest fight waiting at this planet is offered instead of a random event', () => {
+        mockQuests.getPendingEncounter.mockReturnValueOnce({ questId: 'q_fight' });
+
+        simulateExploration();
+        jest.advanceTimersByTime(2000);
+
+        expect(mockQuests.getPendingEncounter).toHaveBeenCalledWith('terra_prime');
+        expect(mockQuests.offerEncounter).toHaveBeenCalledWith('q_fight');
+        expect(mockEvents.generateRandomEvent).not.toHaveBeenCalled();
+        expect(mockEvents.handleEvent).not.toHaveBeenCalled();
+        expect(mockUi.updateUI).toHaveBeenCalled();
+    });
+
+    test('with no quest fight waiting, the random event runs and nothing is offered', () => {
+        simulateExploration();
+        jest.advanceTimersByTime(2000);
+
+        expect(mockQuests.getPendingEncounter).toHaveBeenCalledWith('terra_prime');
+        expect(mockQuests.offerEncounter).not.toHaveBeenCalled();
+        expect(mockEvents.handleEvent).toHaveBeenCalled();
     });
 
     test('travelDeeper logs a message and starts exploration simulation', () => {

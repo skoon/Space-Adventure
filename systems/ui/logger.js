@@ -8,13 +8,11 @@ import { t } from '../theme-engine.js';
 let state;
 let renderCache;
 let missionLogElement;
-let combatElements;
 
 export function initLogger(deps, cache) {
     state = deps.state;
     renderCache = cache;
     missionLogElement = deps.dom.missionLogElement;
-    combatElements = deps.dom.combatElements;
 }
 
 /**
@@ -60,19 +58,5 @@ export function updateMissionLog() {
         div.className = "log-entry";
         div.textContent = entry;
         missionLogElement.appendChild(div);
-    });
-}
-
-/**
- * Update combat log display
- */
-export function updateCombatLog() {
-    if (!combatElements || !combatElements.combatLog) return;
-    combatElements.combatLog.innerHTML = "";
-    state.log.slice(-8).forEach(entry => {
-        const div = document.createElement("div");
-        div.className = "log-entry";
-        div.textContent = entry;
-        combatElements.combatLog.appendChild(div);
     });
 }

@@ -1,0 +1,221 @@
+import { initCombatUI, renderCombat } from '../../systems/ui/combat-ui.js';
+import { getAvailableActions } from '../../systems/combat/actions.js';
+import { SURRENDER_OPTIONS, OFFER_OPTIONS } from '../../systems/combat/story.js';
+import { theme } from '../../data/theme.js';
+
+jest.mock('../../systems/combat/actions.js', () => ({
+    ...jest.requireActual('../../systems/combat/actions.js'),
+    getAvailableActions: jest.fn()
+}));
+
+const ACTIONS = [
+    { id: 'attack', label: 'Attack', icon: '⚔️', ap: 1, momentum: 0, enabled: true, reason: null },
+    { id: 'block', label: 'Block', icon: '🛡️', ap: 1, momentum: 0, enabled: true, reason: null },
+    { id: 'power_strike', label: 'Power Strike', icon: '💥', ap: 2, momentum: 3, enabled: false, reason: 'Needs 3 Momentum' },
+    { id: 'item:Medkit', label: 'Medkit', icon: '💊', ap: 1, momentum: 0, enabled: true, reason: null },
+    { id: 'item:Grenade', label: 'Grenade', icon: '💣', ap: 1, momentum: 0, enabled: false, reason: 'Not enough AP' },
+    { id: 'order:heal', label: 'Heal', icon: '🤝', ap: 1, momentum: 0, enabled: true, reason: null }
+];
+
+const enemy = (uid, over = {}) => ({
+    uid, name: `Enemy ${uid}`, hp: 30, maxHp: 40, breakCurrent: 10, breakMax: 20, statuses: [],
+    intent: { moveId: 'slam', kind: 'heavy', target: { side: 'player' }, label: 'Slam 40', preview: { damage: 40 } },
+    isBoss: false, defeated: false, surrendered: false, ...over
+});
+
+const makeCombat = (over = {}) => ({
+    round: 2, phase: 'player', outcome: null, pendingChoice: null, log: [],
+    enemies: [enemy('e1'), enemy('e2', { hiddenIntent: true })],
+    player: { hp: 80, maxHp: 120, ap: 2, maxAp: 3, momentum: 3, maxMomentum: 5, stance: 'Vanguard', statuses: [], targetUid: 'e1' },
+    companion: { name: 'Lyra', hp: 40, maxHp: 60, downed: false, statuses: [],
+        intent: { moveId: 'heal', kind: 'heal', target: { side: 'player' }, label: 'Heal you +30', preview: { heal: 30 } } },
+    ...over
+});
+const context = (over = {}) => ({ role: 'Warrior', scannerLevel: 0, environment: null, data: { bosses: [] }, ...over });
+
+let root;
+let handlers;
+beforeEach(() => {
+    document.body.innerHTML = '<div id="root"></div>';
+    root = document.getElementById('root');
+    handlers = { onAction: jest.fn(), onTarget: jest.fn(), onEndTurn: jest.fn(), onChoice: jest.fn() };
+    getAvailableActions.mockReturnValue(ACTIONS);
+    initCombatUI({
+        root, getStatusIcon: jest.fn(type => `[${type}]`), tToken: key => theme[key] || key, ...handlers
+    });
+});
+
+const buttons = () => [...root.querySelectorAll('button')];
+const button = (text) => buttons().find(b => b.textContent.includes(text));
+const cards = () => [...root.querySelectorAll('.tc-enemy')];
+
+describe('combat ui', () => {
+    test('renders one card per living enemy with HP, BRK and intent text; ??? for hidden', () => {
+        const combat = makeCombat({ enemies: [enemy('e1'), enemy('e2', { hiddenIntent: true }), enemy('e3', { defeated: true }),
+            enemy('e4', { surrendered: true })] });
+        renderCombat(combat, context());
+        expect(cards()).toHaveLength(2);
+        expect(cards()[0].textContent).toContain('Enemy e1');
+        expect(cards()[0].textContent).toContain('30/40');
+        expect(cards()[0].textContent).toContain('BRK');
+        expect(cards()[0].textContent).toContain('Slam 40');
+        expect(cards()[1].textContent).toContain('???');
+        expect(cards()[1].textContent).not.toContain('Slam 40');
+    });
+
+    test('status icons come from the injected getStatusIcon', () => {
+        const combat = makeCombat({ enemies: [enemy('e1', { statuses: [{ type: 'burn' }] })] });
+        renderCombat(combat, context());
+        expect(cards()[0].textContent).toContain('[burn]');
+    });
+
+    test('clicking an enemy card calls onTarget(uid); target card has .tc-target', () => {
+        renderCombat(makeCombat(), context());
+        expect(cards()[0].classList.contains('tc-target')).toBe(true);
+        expect(cards()[1].classList.contains('tc-target')).toBe(false);
+        cards()[1].click();
+        expect(handlers.onTarget).toHaveBeenCalledWith('e2');
+    });
+
+    test('actions call onAction with the action; disabled ones carry the reason as title and do nothing', () => {
+        renderCombat(makeCombat(), context());
+        button('Attack').click();
+        expect(handlers.onAction).toHaveBeenCalledWith('attack');
+        const locked = button('Power Strike');
+        expect(locked.disabled).toBe(true);
+        expect(locked.title).toBe('Needs 3 Momentum');
+        locked.click();
+        expect(handlers.onAction).toHaveBeenCalledTimes(1);
+    });
+
+    test('Items and Order open inline lists with their own entries and reasons', () => {
+        renderCombat(makeCombat(), context());
+        expect(button('Medkit')).toBeUndefined();
+        button('Item').click();
+        expect(button('Grenade').title).toBe('Not enough AP');
+        button('Medkit').click();
+        expect(handlers.onAction).toHaveBeenCalledWith('item:Medkit');
+
+        button(`${theme.combatOrder} Lyra`).click();
+        expect(button('Heal')).toBeDefined();
+        button('Heal').click();
+        expect(handlers.onAction).toHaveBeenCalledWith('order:heal');
+    });
+
+    test('End Turn is enabled with leftover AP and with no affordable action', () => {
+        renderCombat(makeCombat(), context());
+        expect(button(theme.combatEndTurn).disabled).toBe(false);
+        getAvailableActions.mockReturnValue(ACTIONS.map(a => ({ ...a, enabled: false, reason: 'Not enough AP' })));
+        const combat = makeCombat();
+        combat.player.ap = 0;
+        renderCombat(combat, context());
+        expect(button(theme.combatEndTurn).disabled).toBe(false);
+        button(theme.combatEndTurn).click();
+        expect(handlers.onEndTurn).toHaveBeenCalledTimes(1);
+    });
+
+    test('End Turn is disabled outside the player phase', () => {
+        renderCombat(makeCombat({ phase: 'enemy' }), context());
+        expect(button(theme.combatEndTurn).disabled).toBe(true);
+    });
+
+    test('pendingChoice shows the choice panel and disables every action', () => {
+        const pendingChoice = { kind: 'surrender', enemyUid: 'e1', options: ['spare', 'execute'] };
+        renderCombat(makeCombat({ pendingChoice }), context());
+        const panel = root.querySelector('.tc-choice');
+        expect(panel).not.toBeNull();
+        expect(panel.querySelectorAll('button')).toHaveLength(2);
+        panel.querySelector('button').click();
+        expect(handlers.onChoice).toHaveBeenCalledWith('spare');
+        const bar = [...root.querySelectorAll('.tc-actions button')];
+        expect(bar.length).toBeGreaterThan(0);
+        expect(bar.every(b => b.disabled)).toBe(true);
+        expect(button(theme.combatEndTurn).disabled).toBe(true);
+    });
+
+    test('an offer choice shows its text', () => {
+        const pendingChoice = { kind: 'offer', text: 'Join us, or die.', options: ['accept', 'decline'] };
+        renderCombat(makeCombat({ pendingChoice }), context());
+        expect(root.querySelector('.tc-choice').textContent).toContain('Join us, or die.');
+    });
+
+    test('choice buttons are labelled with the combatChoice theme token for each option', () => {
+        initCombatUI({ root, getStatusIcon: jest.fn(), tToken: key => `T:${key}`, ...handlers });
+        const labels = () => [...root.querySelectorAll('.tc-choice-option')].map(b => b.textContent);
+        renderCombat(makeCombat({ pendingChoice: { kind: 'surrender', enemyUid: 'e1', options: SURRENDER_OPTIONS } }), context());
+        expect(labels()).toEqual(['T:combatChoiceSpare', 'T:combatChoiceExecute', 'T:combatChoiceInterrogate']);
+        renderCombat(makeCombat({ pendingChoice: { kind: 'offer', text: 'Deal?', options: OFFER_OPTIONS } }), context());
+        expect(labels()).toEqual(['T:combatChoiceAccept', 'T:combatChoiceDecline']);
+    });
+
+    test('every surrender and offer option has its combatChoice token in the theme', () => {
+        expect(SURRENDER_OPTIONS).toEqual(['spare', 'execute', 'interrogate']);
+        expect(OFFER_OPTIONS).toEqual(['accept', 'decline']);
+        const missing = [...SURRENDER_OPTIONS, ...OFFER_OPTIONS]
+            .map(id => `combatChoice${id.charAt(0).toUpperCase()}${id.slice(1)}`)
+            .filter(key => typeof theme[key] !== 'string' || theme[key].trim() === '');
+        expect(missing).toEqual([]);
+    });
+
+    test('Momentum and AP pips match state', () => {
+        renderCombat(makeCombat(), context());
+        expect(root.querySelector('.tc-ap').textContent).toBe('●●○');
+        expect(root.querySelector('.tc-momentum').textContent).toBe('◆◆◆◇◇');
+        expect(root.querySelector('.tc-player').textContent).toContain('80/120');
+        expect(root.querySelector('.tc-player').textContent).toContain('Vanguard');
+    });
+
+    test('companion card shows intent and downed state', () => {
+        renderCombat(makeCombat(), context());
+        const card = root.querySelector('.tc-companion');
+        expect(card.textContent).toContain('Lyra');
+        expect(card.textContent).toContain('Heal you +30');
+        expect(card.classList.contains('tc-downed')).toBe(false);
+        const combat = makeCombat();
+        combat.companion = { ...combat.companion, hp: 0, downed: true, intent: null };
+        renderCombat(combat, context());
+        expect(root.querySelector('.tc-companion').classList.contains('tc-downed')).toBe(true);
+    });
+
+    test('no companion card without a companion', () => {
+        getAvailableActions.mockReturnValue(ACTIONS.filter(a => !a.id.startsWith('order:')));
+        renderCombat(makeCombat({ companion: null }), context());
+        expect(root.querySelector('.tc-companion')).toBeNull();
+        expect(button(`${theme.combatOrder}`)).toBeUndefined();
+    });
+
+    test('log shows the last 8 lines', () => {
+        const log = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`);
+        renderCombat(makeCombat({ log }), context());
+        const lines = [...root.querySelectorAll('.tc-log li')].map(li => li.textContent);
+        expect(lines).toEqual(log.slice(4));
+    });
+
+    test('round header and environment banner', () => {
+        renderCombat(makeCombat(), context({ environment: 'High Gravity' }));
+        expect(root.querySelector('.tc-round').textContent).toContain('2');
+        expect(root.querySelector('.tc-environment').textContent).toContain('High Gravity');
+        renderCombat(makeCombat(), context());
+        expect(root.querySelector('.tc-environment')).toBeNull();
+    });
+
+    test('story text is rendered as text, never as markup', () => {
+        const combat = makeCombat({ log: ['<img src=x onerror=alert(1)>'] });
+        renderCombat(combat, context());
+        expect(root.querySelector('.tc-log img')).toBeNull();
+        expect(root.querySelector('.tc-log').textContent).toContain('<img');
+    });
+
+    test('an ended fight renders its final state with every control disabled', () => {
+        const combat = makeCombat({ outcome: { result: 'win' }, phase: 'ended', enemies: [enemy('e1', { defeated: true })] });
+        expect(() => renderCombat(combat, context())).not.toThrow();
+        expect(cards()).toHaveLength(0);
+        expect(buttons().every(b => b.disabled)).toBe(true);
+    });
+
+    test('renderCombat before initCombatUI fails loudly', () => {
+        jest.resetModules();
+        const fresh = require('../../systems/ui/combat-ui.js');
+        expect(() => fresh.renderCombat(makeCombat(), context())).toThrow(/initCombatUI/);
+    });
+});

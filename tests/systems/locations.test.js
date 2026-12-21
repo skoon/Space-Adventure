@@ -55,7 +55,7 @@ const mockDeps = {
         updateUI: mockUpdateUI,
         showDialog: mockShowDialog
     },
-    combat: { encounterEnemy: jest.fn() },
+    combat: { startRandomEncounter: jest.fn(), startAmbush: jest.fn() },
     character: { gainXp: jest.fn() },
     quests: { checkQuestProgress: mockCheckQuestProgress }
 };
