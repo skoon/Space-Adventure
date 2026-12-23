@@ -1528,7 +1528,7 @@ const questEntries = {
         },
         "dialog": {
           "title": "Target Eliminated",
-          "text": "You've defeated the scout. But where did it come from? You notice a strange device on its chassis."
+          "text": "You've beaten the scout. But who sent him? You notice a strange device among the salvage he dropped."
         }
       },
       {

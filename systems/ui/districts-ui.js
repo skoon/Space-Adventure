@@ -4,9 +4,9 @@
  */
 
 import { showDialogue, hideDialogue } from './dialogue-ui.js';
-import { acceptQuest, completeQuest, getRoleQuestId, resolveVariantText, getCollectStatus, getHandOverQuest, handOverQuestItems } from '../quests.js';
+import { acceptQuest, completeQuest, getRoleQuestId, resolveVariantText, resolveDialogText, getCollectStatus, getHandOverQuest, handOverQuestItems } from '../quests.js';
 import { t, tToken } from '../theme-engine.js';
-import { npcReactions } from '../../data/npc_reactions.js';
+import { npcReactions, npcQuestLines } from '../../data/npc_reactions.js';
 import { unlockCodexEntry } from '../codex.js';
 import { initPlanetHub, disposePlanetHub } from './planet-hub.js';
 
@@ -475,7 +475,7 @@ export function talkToNPC(npcId) {
         if (!active[story01Id] && !completed.includes(story01Id)) {
             showDialogue(
                 "Captain Vance",
-                "Welcome to Terra Prime, Captain. I am Captain Vance of the Federation garrison. We've detected an anomalous signal radiating from the sector, but local Xenobot activity has jammed our communications. I need a capable freelancer to clear the sector and salvage scrap metal so my engineers can restore the comms array.",
+                resolveDialogText(npcQuestLines.vance.awakeningOffer),
                 [
                     {
                         text: "Accept Mission: The Awakening",
@@ -495,7 +495,7 @@ export function talkToNPC(npcId) {
         else if (active[story01Id] && !active[story01Id].readyToTurnIn) {
             showDialogue(
                 "Captain Vance",
-                "We need that comms array repaired, Captain. Have you neutralized the Xenobots and retrieved the scrap metal?",
+                resolveDialogText(npcQuestLines.vance.awakeningRunning),
                 [
                     { text: "I am still working on it, Captain.", action: hideDialogue }
                 ]
@@ -505,7 +505,7 @@ export function talkToNPC(npcId) {
         else if (active[story01Id] && active[story01Id].readyToTurnIn) {
             showDialogue(
                 "Captain Vance",
-                "Excellent work, Captain! The Xenobots have been cleared, and the scrap metal has allowed our engineers to restore the comms array. We've decoded the signal... it's a coordinates telemetry package to an ancient, sector-wide weapons cache left by the Precursors. This changes everything.",
+                resolveDialogText(npcQuestLines.vance.awakeningDone),
                 [
                     {
                         text: "Complete: The Awakening",
