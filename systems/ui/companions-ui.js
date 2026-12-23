@@ -8,14 +8,15 @@ import {
     talkToCompanion, giftToCompanion, giftCreditsToCompanion, getRecruitCost, 
     canRecruitCompanion, CREW_PASSIVES, setActiveCrewDirective 
 } from '../companions.js';
-import { acceptQuest } from '../quests.js';
-import { t } from '../theme-engine.js';
+import { acceptQuest, getCollectStatus, handOverQuestItems } from '../quests.js';
+import { t, tToken } from '../theme-engine.js';
 
-let state;
+let state, quests;
 let updateUI, showDialog, paintThumb;
 
 export function initCompanionsUI(deps, callbacks = {}) {
     state = deps.state;
+    quests = deps.data?.quests;
     updateUI = callbacks.updateUI || (deps.ui && deps.ui.updateUI) || window.updateUI;
     showDialog = callbacks.showDialog || (deps.ui && deps.ui.showDialog) || window.showDialog;
     paintThumb = deps.ui && deps.ui.paintThumb;
@@ -345,6 +346,23 @@ export function renderCompanionsTab() {
                                 } 
                             },
                             { text: "Close", action: () => {} }
+                        ]
+                    );
+                } else if (getCollectStatus(loyaltyQuestId)?.canHandOver) {
+                    const { amount, target } = getCollectStatus(loyaltyQuestId);
+                    const items = `${amount} ${target}`;
+                    showDialog(
+                        `💬 Crew Comm: ${data.name}`,
+                        `"${tToken('questHandOverPrompt').replace('{quest}', quests[loyaltyQuestId].title).replace('{items}', items)}"`,
+                        [
+                            {
+                                text: tToken('questHandOver').replace('{items}', items),
+                                action: () => {
+                                    handOverQuestItems(loyaltyQuestId);
+                                    renderCompanionsTab();
+                                }
+                            },
+                            { text: tToken('questHandOverLater'), action: () => {} }
                         ]
                     );
                 } else {

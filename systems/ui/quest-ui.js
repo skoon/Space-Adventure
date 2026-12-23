@@ -3,6 +3,9 @@
  * Handles quest log rendering and interactions
  */
 
+import { getCollectStatus } from '../quests.js';
+import { tToken } from '../theme-engine.js';
+
 let state;
 let quests;
 let currentQuestTab = "active";
@@ -116,6 +119,11 @@ export function renderQuestList() {
                         </div>
                     `;
                 } else {
+                    const collecting = getCollectStatus(questId);
+                    if (collecting) progress = collecting.have;
+                    const handOverHint = !collecting?.canHandOver ? "" : quest.giver
+                        ? tToken('questCarryingGiver').replace('{giver}', quest.giver.name)
+                        : tToken('questCarryingNoGiver');
                     const percentage = Math.min(100, (progress / targetAmount) * 100);
                     progressText = `
                         <div class="mt-2">
@@ -126,6 +134,7 @@ export function renderQuestList() {
                             <div class="w-full bg-gray-800 rounded-full h-2">
                                 <div class="bg-yellow-500 h-2 rounded-full" style="width: ${percentage}%"></div>
                             </div>
+                            ${handOverHint ? `<div class="mt-2 text-sm text-yellow-400 font-bold font-mono">⭐ ${handOverHint}</div>` : ""}
                         </div>
                     `;
                 }

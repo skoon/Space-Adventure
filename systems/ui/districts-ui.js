@@ -4,8 +4,8 @@
  */
 
 import { showDialogue, hideDialogue } from './dialogue-ui.js';
-import { acceptQuest, completeQuest, getRoleQuestId, resolveVariantText } from '../quests.js';
-import { t } from '../theme-engine.js';
+import { acceptQuest, completeQuest, getRoleQuestId, resolveVariantText, getCollectStatus, getHandOverQuest, handOverQuestItems } from '../quests.js';
+import { t, tToken } from '../theme-engine.js';
 import { npcReactions } from '../../data/npc_reactions.js';
 import { unlockCodexEntry } from '../codex.js';
 import { initPlanetHub, disposePlanetHub } from './planet-hub.js';
@@ -153,8 +153,10 @@ export function renderDistricts() {
             let badgeClass = "";
 
             if (state.character) {
-                const active = state.character.activeQuests;
-                const completed = state.character.completedQuests;
+                // The story checks below use base ids; the player's quests carry their class (story_01_warrior).
+                const baseId = (id) => id.replace(/_(warrior|rogue|scientist)$/, "");
+                const active = Object.fromEntries(Object.entries(state.character.activeQuests).map(([id, q]) => [baseId(id), q]));
+                const completed = state.character.completedQuests.map(baseId);
 
                 // Quest 1: The Awakening (Vance)
                 if (npcId === "vance") {
@@ -259,6 +261,11 @@ export function renderDistricts() {
                             badgeClass = "bg-cyan-955/80 text-cyan-400 border-cyan-800/60";
                         }
                     }
+                }
+
+                if (getHandOverQuest(npcId)) {
+                    statusText = "READY TO TURN IN";
+                    badgeClass = "bg-green-955/80 text-green-400 border-green-800/60 animate-pulse";
                 }
             }
 
@@ -418,6 +425,28 @@ export function talkToNPC(npcId) {
                         updateUI();
                     }
                 }
+            ]
+        );
+        return;
+    }
+
+    const handOverId = getHandOverQuest(npcId);
+    if (handOverId) {
+        const { amount, target } = getCollectStatus(handOverId);
+        const items = `${amount} ${target}`;
+        showDialogue(
+            NPC_NAMES[npcId] || npcId,
+            tToken('questHandOverPrompt').replace('{quest}', questDb[handOverId].title).replace('{items}', items),
+            [
+                {
+                    text: tToken('questHandOver').replace('{items}', items),
+                    action: () => {
+                        hideDialogue();
+                        handOverQuestItems(handOverId);
+                        if (active[handOverId]?.readyToTurnIn) talkToNPC(npcId);
+                    }
+                },
+                { text: tToken('questHandOverLater'), action: hideDialogue }
             ]
         );
         return;

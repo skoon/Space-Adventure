@@ -1488,7 +1488,7 @@ const questEntries = {
       },
       {
         "type": "collect",
-        "target": "Quantum Chip",
+        "target": "Scrap Metal",
         "amount": 1,
         "rewards": {
           "items": [
@@ -1533,7 +1533,7 @@ const questEntries = {
       },
       {
         "type": "collect",
-        "target": "Data Chip",
+        "target": "Scrap Metal",
         "amount": 2,
         "rewards": {
           "items": [
@@ -1578,7 +1578,7 @@ const questEntries = {
       },
       {
         "type": "collect",
-        "target": "Circuit Board",
+        "target": "Scrap Metal",
         "amount": 2,
         "rewards": {
           "items": [
@@ -2917,7 +2917,7 @@ const questEntries = {
     "title": "Act II: The Smuggler's Run (Warrior)",
     "description": "Acquire cargo and bypass Federation blockades to help the Corsairs. Formulate a tactical combat vanguard strategy.",
     "type": "collect",
-    "target": "Quantum Chip",
+    "target": "Cargo Container",
     "amount": 2,
     "rewards": {
       "xp": 250,
@@ -2928,7 +2928,7 @@ const questEntries = {
     "steps": [
       {
         "type": "collect",
-        "target": "Quantum Chip",
+        "target": "Cargo Container",
         "amount": 2,
         "rewards": {
           "xp": 50
@@ -4206,7 +4206,7 @@ const questEntries = {
       },
       {
         "type": "collect",
-        "target": "Quantum Chip",
+        "target": "Plasma Core",
         "amount": 1,
         "rewards": {
           "xp": 40
@@ -4480,7 +4480,7 @@ const questEntries = {
       },
       {
         "type": "collect",
-        "target": "Quantum Chip",
+        "target": "Plasma Core",
         "amount": 2,
         "rewards": {
           "xp": 40

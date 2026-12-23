@@ -1765,6 +1765,17 @@ button {
   }
 }
 
+/* Codex: the window grows with the screen, and the portrait is always the whole image.
+   flex: none, or the scrolling pane squeezes the frame and crops it. */
+.codex-window { max-width: max(56rem, 110dvh); }
+.codex-portrait { flex: none; align-self: center; width: 100%; }
+.codex-portrait img { display: block; width: 100%; height: auto; }
+/* Beside the list, the portrait fits the pane's height too (6rem is the title above it). */
+@media (min-width: 768px) {
+  #codexDetailPane { container-type: size; }
+  .codex-portrait { width: min(100%, max(12rem, 100cqh - 6rem)); }
+}
+
 /* ===== Tactical combat screen (.tc-*) ===== */
 .tc-screen {
   --tc-bg: #0f172a;

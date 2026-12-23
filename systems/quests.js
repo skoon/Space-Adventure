@@ -139,15 +139,54 @@ export function checkQuestProgress(type, target, amount) {
                 state.character.activeQuests[questId].progress += amount;
 
                 if (state.character.activeQuests[questId].progress >= targetAmount) {
-                    if (quest.steps && quest.steps.length > 0) {
-                        completeStep(questId);
-                    } else {
-                        completeQuest(questId);
-                    }
+                    completeObjective(questId);
                 }
             }
         }
     });
+}
+
+function completeObjective(questId) {
+    if (quests[questId].steps?.length > 0) completeStep(questId);
+    else completeQuest(questId);
+}
+
+/**
+ * How far along a quest's current collect objective is, counting what the player carries.
+ * @returns {{ target: string, amount: number, have: number, canHandOver: boolean } | null} null when the quest isn't collecting
+ */
+export function getCollectStatus(questId) {
+    const quest = quests[questId];
+    const activeQuest = state.character?.activeQuests?.[questId];
+    if (!quest || !activeQuest || activeQuest.readyToTurnIn) return null;
+
+    const objective = quest.steps?.length > 0 ? quest.steps[activeQuest.currentStep || 0] : quest;
+    if (objective?.type !== 'collect') return null;
+
+    const { target, amount } = objective;
+    const carried = state.inventory.filter(name => name === target).length;
+    return { target, amount, have: Math.min(amount, Math.max(activeQuest.progress, carried)), canHandOver: carried >= amount };
+}
+
+/**
+ * The active quest from this giver whose items the player is carrying in full, or null
+ */
+export function getHandOverQuest(giverId) {
+    return Object.keys(state.character.activeQuests)
+        .find(id => quests[id]?.giver?.id === giverId && getCollectStatus(id)?.canHandOver) ?? null;
+}
+
+/**
+ * Give the quest the items it is collecting. They leave the inventory, so one pile can't pay for two quests.
+ */
+export function handOverQuestItems(questId) {
+    const status = getCollectStatus(questId);
+    if (!status?.canHandOver) throw new Error(`handOverQuestItems: not carrying what quest '${questId}' needs`);
+
+    for (let i = 0; i < status.amount; i++) state.inventory.splice(state.inventory.indexOf(status.target), 1);
+    state.character.activeQuests[questId].progress = status.amount;
+    addLog(`Handed over ${status.amount} ${status.target} for quest: ${quests[questId].title}`);
+    completeObjective(questId);
 }
 
 /**

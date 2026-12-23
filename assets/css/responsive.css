@@ -683,8 +683,10 @@ footer.app-footer {
     max-height: 88dvh;
   }
 
+  /* The list keeps to a strip and the entry gets its full height, so the two scroll as one page */
   #codexModal .grid {
     grid-template-columns: 1fr;
+    grid-template-rows: 25dvh max-content;
     overflow-y: auto;
   }
 

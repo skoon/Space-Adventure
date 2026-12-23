@@ -106,7 +106,7 @@ export function renderCodexModal(category = 'all') {
     }
 
     modal.innerHTML = `
-        <div class="quest-log-content crt-container-cyan cyber-panel max-w-4xl w-full">
+        <div class="codex-window quest-log-content crt-container-cyan cyber-panel w-full">
             <div class="terminal-screen crt-cyan-large p-4 flex flex-col h-[80vh] max-h-[85vh]">
                 <!-- Terminal Header -->
                 <div class="terminal-header flex justify-between items-center mb-3 border-b border-cyan-800 pb-2">
@@ -357,10 +357,10 @@ function renderDetailPane() {
     if (entry.unlocked) {
         const imageInfo = resolveCodexImage(entry);
         const imageBlock = imageInfo ? `
-            <div class="mb-3 rounded overflow-hidden border border-cyan-800/60 bg-black/40">
+            <div class="codex-portrait mb-3 rounded overflow-hidden border border-cyan-800/60 bg-black/40">
                 <picture>
                     <source srcset="${imageInfo.webp}" type="image/webp" />
-                    <img id="codexEntryImage" src="${imageInfo.jpg}" alt="${imageInfo.alt}" class="w-full max-h-48 object-cover" onerror="this.closest('div').style.display='none'" />
+                    <img id="codexEntryImage" src="${imageInfo.jpg}" alt="${imageInfo.alt}" onerror="this.closest('div').style.display='none'" />
                 </picture>
             </div>
         ` : '';

@@ -74,6 +74,11 @@ export const theme = {
     combatChoiceDecline: "Decline",
     combatChoiceDeclineIcon: "✋",
     combatContinue: "Continue",
+    questHandOverPrompt: "You're carrying what I need for '{quest}'. Shall I take the {items} off your hands?",
+    questHandOver: "Hand over {items}",
+    questHandOverLater: "Not yet",
+    questCarryingGiver: "You're carrying enough. Talk to {giver} to hand it over.",
+    questCarryingNoGiver: "You're carrying enough. Select it in your inventory to hand it in.",
     vocab: {
         "Xenobot": "Xenobot",
         "Xenobots": "Xenobots",

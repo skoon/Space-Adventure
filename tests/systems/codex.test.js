@@ -346,6 +346,15 @@ describe('Codex System', () => {
             expect(document.getElementById('codexEntryImage')).toBeNull();
         });
 
+        test('the portrait is shown whole: nothing caps its height or crops it to fill', () => {
+            unlockCodexEntry('plasmavore');
+            showCodexUI();
+            selectCodexEntry('plasmavore');
+            const img = document.getElementById('codexEntryImage');
+            expect(img.closest('.codex-portrait')).not.toBeNull();
+            expect(img.className).not.toMatch(/object-cover|max-h-/);
+        });
+
         test('Terra Prime districts have codex entries and resolve districtImages', () => {
             ['terra_prime_fed_hq', 'terra_prime_bazaar', 'terra_prime_residential'].forEach((id) => {
                 expect(unlockCodexEntry(id)).toBe(true);
