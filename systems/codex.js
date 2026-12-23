@@ -3,7 +3,7 @@
  * Manages lore entries, unlock tracking, read states, and progress calculations.
  */
 
-import { codexEntries } from '../data/codex.js';
+import { codexEntries, codexEnemyMap } from '../data/codex.js';
 import { eventEmitter } from './eventEmitter.js';
 
 let state = null;
@@ -79,6 +79,17 @@ export function unlockCodexEntry(id) {
 
     eventEmitter.emit('codexUnlocked', entry);
     return true;
+}
+
+/**
+ * Unlock the codex entry for a defeated enemy or boss.
+ * @param {string} enemyName - Enemy name as in data/enemies.js
+ * @returns {boolean} - true if newly unlocked, false if already unlocked
+ */
+export function unlockEnemyEntry(enemyName) {
+    const id = codexEnemyMap[enemyName];
+    if (!id) throw new Error(`No codex entry for enemy: ${enemyName}`);
+    return unlockCodexEntry(id);
 }
 
 /**

@@ -45,6 +45,8 @@ describe('game.js wiring', () => {
 
     beforeAll(() => {
         jest.useFakeTimers();
+        jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(); // jsdom has no media playback
+        jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
 
         const html = fs.readFileSync(path.resolve(__dirname, '../../index.html'), 'utf8');
         document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML;
@@ -227,6 +229,53 @@ describe('game.js wiring', () => {
         } finally {
             state.character.factions.corsairs = corsairs;
         }
+    });
+
+    describe('a fight reaches the audio, codex, daily challenge and cutscene systems', () => {
+        const cutsceneOpen = () => document.getElementById('cutsceneModal').style.display !== 'none';
+
+        test('winning emits the music and sound events, unlocks the codex entry and counts for the daily challenge', () => {
+            const { eventEmitter } = require('../../systems/eventEmitter.js');
+            const emit = jest.spyOn(eventEmitter, 'emit');
+            state.codex = { unlocked: [], unread: [] };
+            state.dailyChallenges = null;
+
+            try {
+                combatController.startEncounter('story01_patrol');
+                state.combat.enemies.forEach(enemy => { enemy.hp = 1; });
+                randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0.5);
+                combatController.performAction({ id: 'attack' });
+
+                expect(state.combat).toBeNull();
+                const events = emit.mock.calls.map(call => call[0]);
+                expect(events).toEqual(expect.arrayContaining(['combatStart', 'playerAttack', 'combatEnd']));
+                expect(state.codex.unlocked).toEqual(['xenobot']);
+                expect(state.dailyChallenges.progress.enemiesDefeated).toBe(1);
+            } finally {
+                emit.mockRestore();
+            }
+        });
+
+        test('the first Xylar fight plays his cutscene, then his intro; the next one goes straight to the intro', () => {
+            const { skipCutscene } = require('../../systems/cutscene.js');
+            const { intro } = ENCOUNTERS.act2_fed_finale;
+            const introText = () => document.getElementById('dialogueTextBody').textContent;
+            state.cutscenesSeen = [];
+
+            combatController.startEncounter('act2_fed_finale');
+            expect(cutsceneOpen()).toBe(true);
+            expect(overlay().style.display).toBe('none');
+            skipCutscene();
+            expect(cutsceneOpen()).toBe(false);
+            expect(overlay().style.display).toBe('flex');
+            expect(introText()).toContain(intro.text);
+
+            overlay().style.display = 'none';
+            state.combat = null;
+            combatController.startEncounter('act2_fed_finale');
+            expect(cutsceneOpen()).toBe(false);
+            expect(overlay().style.display).toBe('flex');
+        });
     });
 
     test('the combat screen buttons drive the fight', () => {
@@ -477,6 +526,7 @@ describe('game.js wiring', () => {
             const encounterId = questsData[questId].steps[stepIndex].encounterBefore;
             state.character.activeQuests[questId] = { progress: 0, currentStep: stepIndex };
             state.currentLocation = planet;
+            state.cutscenesSeen = ['first_boss_xylar']; // his cutscene would hold the intro back
 
             try {
                 questsSystem.offerEncounter(questId);

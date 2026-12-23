@@ -14,7 +14,7 @@ The engine is deliberately **genre-agnostic**: a theme/vocabulary layer lets the
 npm test           # Run the Jest suite (jsdom environment)
 npm start          # Serve locally via http-server on :8080
 npm run build      # node build.js — bumps patch version in package.json + data/version.js
-npx jest tests/systems/combat.test.js   # Run a single test file
+npx jest tests/systems/combat-controller.test.js   # Run a single test file
 ```
 
 Per the user's global rules: **always run `npm test` before declaring a task complete.**

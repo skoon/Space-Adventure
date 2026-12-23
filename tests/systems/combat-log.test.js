@@ -18,6 +18,7 @@ const SAMPLES = [
     { type: 'heal', target: 'player', amount: 8 },
     { type: 'momentum', amount: 1, source: 'hit' },
     { type: 'charge', uid: 'e1', roundsLeft: 1 },
+    { type: 'empower', uid: 'e1', amount: 6 },
     { type: 'intent', uid: 'e1', target: { side: 'companion' } },
     { type: 'defeated', uid: 'e1', name: 'Grunt' },
     { type: 'surrender', uid: 'e1', option: 'spare' },
@@ -38,7 +39,7 @@ const SAMPLES = [
 describe('formatEvent', () => {
     test('every event type in the closed list formats to a non-empty string or null', () => {
         const types = SAMPLES.map(s => s.type);
-        expect(new Set(types).size).toBe(25);
+        expect(new Set(types).size).toBe(26);
         SAMPLES.forEach(sample => {
             const text = fmt(sample);
             expect(text === null || (typeof text === 'string' && text.length > 0)).toBe(true);
@@ -140,6 +141,10 @@ describe('formatEvent', () => {
             .toBe('Charisma check (DC 12): rolled 9, total 12. Success.');
         expect(fmt({ type: 'roll', attribute: 'strength', dc: 14, d20: 3, total: 5, success: false }))
             .toBe('Strength check (DC 14): rolled 3, total 5. Failure.');
+    });
+
+    test('empower names the enemy and how much stronger it is', () => {
+        expect(fmt({ type: 'empower', uid: 'e1', amount: 6 })).toBe("Grunt's attack rises by 6.");
     });
 
     test('phase, wave, oxygen, itemUsed', () => {

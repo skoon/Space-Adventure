@@ -6,11 +6,11 @@ The Codex is the in-game lore repository and encyclopedia of Galactic Odyssey. I
 
 | File | Role |
 |---|---|
-| [`data/codex.js`](../data/codex.js) | Category metadata (`CODEX_CATEGORIES`, `CODEX_CATEGORY_META`) and all lore entries (`codexEntries`) covering locations, districts, factions, enemies, bosses, technology, and characters. |
-| [`systems/codex.js`](../systems/codex.js) | Core lore state management: `ensureCodexState(state)`, `unlockCodexEntry(id, state)`, `markCodexRead(id, state)`, `isCodexUnlocked(id, state)`, `getCodexEntries(category, state)`, and `getCodexProgress(state)`. Emits `codexUnlocked` events. |
+| [`data/codex.js`](../data/codex.js) | Category metadata (`CODEX_CATEGORIES`, `CODEX_CATEGORY_META`), the enemy name to entry map (`codexEnemyMap`) and all lore entries (`codexEntries`) covering locations, districts, factions, enemies, bosses, technology, and characters. |
+| [`systems/codex.js`](../systems/codex.js) | Core lore state management: `ensureCodexState(state)`, `unlockCodexEntry(id, state)`, `unlockEnemyEntry(enemyName)`, `markCodexRead(id, state)`, `isCodexUnlocked(id, state)`, `getCodexEntries(category, state)`, and `getCodexProgress(state)`. Emits `codexUnlocked` events. |
 | [`systems/ui/codex-ui.js`](../systems/ui/codex-ui.js) | Presentation sub-module (`showCodexUI`, `closeCodexUI`) rendering the modal, category tabs, progress bar, entry list with unread badges, and detailed viewer with imagery lookups (`data/imagery.js`). |
 | [`systems/saveload.js`](../systems/saveload.js) | Persists `state.codex` (`unlocked` array, `unread` array) and migrates older saves via `ensureCodexState()`. |
-| [`systems/character.js`](../systems/character.js), [`systems/locations.js`](../systems/locations.js), [`systems/combat.js`](../systems/combat.js), [`systems/ui/dialogue-ui.js`](../systems/ui/dialogue-ui.js), [`systems/ui/districts-ui.js`](../systems/ui/districts-ui.js) | Auto-unlock hooks triggered upon visiting locations, winning combat against enemies/bosses, and speaking with NPCs. |
+| [`systems/character.js`](../systems/character.js), [`systems/locations.js`](../systems/locations.js), [`systems/combat-controller.js`](../systems/combat-controller.js), [`systems/ui/dialogue-ui.js`](../systems/ui/dialogue-ui.js), [`systems/ui/districts-ui.js`](../systems/ui/districts-ui.js) | Auto-unlock hooks triggered upon visiting locations, winning combat against enemies/bosses, and speaking with NPCs. |
 | [`index.html`](../index.html) | Codex modal markup (`#codexModal`) and the HUD toolbar button (`#codexBtn`). |
 | [`tests/systems/codex.test.js`](../tests/systems/codex.test.js) | Comprehensive Jest test suite covering state migration, unlocking, idempotency, masking locked entries, UI rendering, imagery integration, and completeness against `data/locations.js` and `data/enemies.js`. |
 
@@ -18,7 +18,7 @@ The Codex is the in-game lore repository and encyclopedia of Galactic Odyssey. I
 
 ```mermaid
 flowchart TD
-    A["Discovery Trigger (visit / winCombat / dialogue)"] --> B["unlockCodexEntry(id, state)"]
+    A["Discovery Trigger (visit / combat win / dialogue)"] --> B["unlockCodexEntry(id, state)"]
     B --> C{Already Unlocked?}
     C -- No --> D["Add to state.codex.unlocked & unread"]
     D --> E["Emit 'codexUnlocked' event"]
@@ -55,7 +55,7 @@ Categories:
 
 The game automatically unlocks Codex entries as the player progresses:
 - **Locations & Districts**: Visiting a planet or exploring a district calls `unlockCodexEntry(locId, state)` (e.g. in `systems/locations.js` and `systems/ui/districts-ui.js`).
-- **Enemies & Bosses**: Winning a combat encounter via `winCombat()` in `systems/combat.js` maps enemy IDs to Codex entries (`codexEnemyMap`) and unlocks them.
+- **Enemies & Bosses**: Winning a fight unlocks the entry of every defeated enemy: `systems/combat-controller.js` calls `unlockEnemyEntry(name)`, which looks the name up in `codexEnemyMap` (`data/codex.js`) and throws if it is missing.
 - **Characters**: Initiating dialogue or interacting with key NPCs in `systems/ui/dialogue-ui.js` unlocks their character entries.
 - **Default Unlock**: Opening the Codex modal (`showCodexUI()`) guarantees `terra_prime` is unlocked so new players immediately have content to inspect.
 

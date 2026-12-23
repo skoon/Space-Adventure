@@ -30,10 +30,13 @@ const ENEMIES = [
     tpl('Windup', { attack: 1, hp: 500, moves: [HIT, SLAM] }),
     tpl('Mender', { attack: 1, hp: 500, role: 'support', moves: [MEND] }),
     tpl('Lurker', { attack: 1, hp: 500, hiddenIntent: true, moves: [SLAM] }),
-    tpl('Crusher', { attack: 100, hp: 500, moves: [{ ...HIT, id: 'smash', target: 'companion' }, SLAM] })
+    tpl('Crusher', { attack: 100, hp: 500, moves: [{ ...HIT, id: 'smash', target: 'companion' }, SLAM] }),
+    tpl('Bruiser', { attack: 44, hp: 500 }),
+    tpl('Bomb', { onDeath: { damage: 5, target: 'player' } })
 ];
 const BOSSES = [
-    { ...tpl('Void Sentinel Alpha', { hp: 10, attack: 5 }), id: 'void_sentinel', phases: [] }
+    { ...tpl('Void Sentinel Alpha', { hp: 10, attack: 5 }), id: 'void_sentinel', phases: [] },
+    { ...tpl('Overlord', { hp: 10, attack: 5 }), id: 'overlord', phases: [], cutscene: 'overlord_arrives' }
 ];
 const ITEMS = {
     Medkit: { type: 'consumable', effect: 'heal', value: 30 },
@@ -78,11 +81,15 @@ const ENCOUNTERS = {
         id: 'crane', enemies: ['Pest'], faction: null,
         environment: [{ id: 'crane', label: 'Drop the crane', ap: 1, roll: { attribute: 'strength', dc: 5 }, effect: { damageAll: 1 } }]
     },
+    bruiser: { id: 'bruiser', enemies: ['Bruiser'], faction: null },
     windup: { id: 'windup', enemies: ['Windup'], faction: null },
     windup_pair: { id: 'windup_pair', enemies: ['Windup', 'Windup'], faction: null },
     mender: { id: 'mender', enemies: ['Mender'], faction: null },
     lurker: { id: 'lurker', enemies: ['Lurker'], faction: null },
-    crusher: { id: 'crusher', enemies: ['Crusher'], faction: null }
+    crusher: { id: 'crusher', enemies: ['Crusher'], faction: null },
+    overlord: { id: 'overlord', enemies: ['Overlord'], faction: null, intro: { speaker: 'Overlord', text: 'Kneel.' } },
+    late_boss: { id: 'late_boss', waves: [['Grunt'], ['Overlord']], faction: null },
+    bomb: { id: 'bomb', enemies: ['Bomb', 'Pest'], faction: null }
 };
 const RANDOM_GROUPS = {
     terra_prime: [{ id: 'tp_corsairs', enemies: ['Grunt', 'Grunt'], faction: 'corsairs', weight: 1 }],
@@ -159,7 +166,10 @@ function makeDeps(over = {}) {
             checkQuestProgress: jest.fn(), resolveEncounterStep: jest.fn(), applyQuestFlagWrites: jest.fn(),
             applyReputation: jest.fn(), triggerChoiceStepIfActive: jest.fn()
         },
-        achievements: { checkAchievement: jest.fn() },
+        achievements: { checkAchievement: jest.fn(), updateDailyProgress: jest.fn() },
+        codex: { unlockEnemyEntry: jest.fn() },
+        cutscene: { playCutscene: jest.fn((id, { onComplete }) => onComplete()) },
+        eventEmitter: { emit: jest.fn() },
         ship: { getMedbayHealAmount: jest.fn(() => over.medbay || 0), getScannerLevel: jest.fn(() => over.scanner || 0) },
         derelict: { failRun: jest.fn() },
         rarity: { rollRarity: jest.fn(name => name) },
@@ -178,6 +188,7 @@ const setup = (over) => {
 };
 const logged = () => deps.ui.addLog.mock.calls.map(c => c[0]);
 const attack = () => performAction({ id: 'attack' });
+const emitted = () => deps.eventEmitter.emit.mock.calls.map(c => c[0]);
 
 describe('starting a fight', () => {
     test('startEncounter throws for an unknown id', () => {
@@ -571,6 +582,150 @@ describe('losing', () => {
         endTurn();
         expect(deps.quests.resolveEncounterStep).not.toHaveBeenCalled();
         expect(deps.state.combat).toBeNull();
+    });
+});
+
+describe('combat events', () => {
+    test('a normal fight emits combatStart; a boss fight emits bossPhase', () => {
+        setup();
+        startEncounter('escort');
+        expect(emitted()).toEqual(['combatStart']);
+        setup();
+        startEncounter('derelict_void_sentinel');
+        expect(emitted()).toEqual(['bossPhase']);
+    });
+
+    test('a boss arriving in a later wave emits bossPhase then', () => {
+        setup();
+        startEncounter('late_boss');
+        expect(emitted()).toEqual(['combatStart']);
+        attack();
+        expect(deps.state.combat.enemies[0].name).toBe('Overlord');
+        expect(emitted()).toContain('bossPhase');
+    });
+
+    test('an attack emits playerAttack once; a dodge emits playerDodge and no attack', () => {
+        setup();
+        startEncounter('escort');
+        deps.eventEmitter.emit.mockClear();
+        performAction({ id: 'dodge' });
+        expect(emitted()).toEqual(['playerDodge']);
+        deps.eventEmitter.emit.mockClear();
+        deps.state.combat.enemies[0].hp = 500;
+        attack();
+        expect(emitted()).toEqual(['playerAttack']);
+    });
+
+    test('ending the turn emits enemyAttack once, however many enemies strike, landed or evaded', () => {
+        setup();
+        startEncounter('pair');
+        deps.eventEmitter.emit.mockClear();
+        endTurn();
+        expect(emitted()).toEqual(['enemyAttack']);
+        setup();
+        startEncounter('escort');
+        performAction({ id: 'dodge' });
+        deps.eventEmitter.emit.mockClear();
+        endTurn();
+        expect(emitted()).toEqual(['enemyAttack']);
+    });
+
+    test('combatIntense fires once per fight, the first time player HP is below 30%', () => {
+        setup();
+        startEncounter('bruiser'); // 60 of 100 HP, 40 damage a turn
+        deps.eventEmitter.emit.mockClear();
+        endTurn();
+        expect(deps.state.combat.player.hp).toBe(20);
+        expect(emitted()).toEqual(['enemyAttack', 'combatIntense']);
+        deps.eventEmitter.emit.mockClear();
+        performAction({ id: 'dodge' });
+        expect(emitted()).toEqual(['playerDodge']);
+    });
+
+    test('a losing blow emits combatEnd, not combatIntense', () => {
+        setup();
+        startEncounter('plain_lose');
+        deps.eventEmitter.emit.mockClear();
+        endTurn();
+        expect(emitted()).toEqual(['enemyAttack', 'combatEnd']);
+    });
+
+    test('winning emits combatEnd before the quest can start another fight', () => {
+        setup();
+        deps.quests.resolveEncounterStep.mockImplementation(() => startEncounter('escort'));
+        startEncounter('solo', { questId: 'q1' });
+        deps.eventEmitter.emit.mockClear();
+        attack();
+        expect(emitted()).toEqual(['playerAttack', 'combatEnd', 'combatStart']);
+    });
+
+    test('an enemy that detonates on death emits explosion, which is not an enemy attack', () => {
+        setup();
+        startEncounter('bomb');
+        deps.eventEmitter.emit.mockClear();
+        attack();
+        expect(emitted()).toEqual(['playerAttack', 'explosion']);
+    });
+
+    test('resuming a saved fight emits its music again', () => {
+        setup();
+        startEncounter('bruiser');
+        deps.eventEmitter.emit.mockClear();
+        resumeFromSave();
+        expect(emitted()).toEqual(['combatStart']);
+        endTurn();
+        deps.state.combat = JSON.parse(JSON.stringify(deps.state.combat));
+        deps.eventEmitter.emit.mockClear();
+        resumeFromSave();
+        expect(emitted()).toEqual(['combatIntense']);
+    });
+});
+
+describe('codex, daily challenges and cutscenes', () => {
+    test('winning unlocks the codex entry of every defeated enemy', () => {
+        setup();
+        startEncounter('late_boss');
+        attack();
+        attack();
+        expect(deps.codex.unlockEnemyEntry.mock.calls).toEqual([['Grunt'], ['Overlord']]);
+    });
+
+    test('losing unlocks nothing and makes no daily progress', () => {
+        setup();
+        startEncounter('plain_lose');
+        endTurn();
+        expect(deps.codex.unlockEnemyEntry).not.toHaveBeenCalled();
+        expect(deps.achievements.updateDailyProgress).not.toHaveBeenCalled();
+    });
+
+    test('winning counts every defeated enemy, and bosses separately, towards the daily challenges', () => {
+        setup();
+        startEncounter('pair');
+        attack();
+        attack();
+        expect(deps.achievements.updateDailyProgress.mock.calls).toEqual([['enemiesDefeated', 2]]);
+        setup();
+        startEncounter('late_boss');
+        attack();
+        attack();
+        expect(deps.achievements.updateDailyProgress.mock.calls).toEqual([['enemiesDefeated', 2], ['bossesDefeated', 1]]);
+    });
+
+    test('a boss with a cutscene plays it, and the fight intro waits until it ends', () => {
+        setup();
+        let finish;
+        deps.cutscene.playCutscene.mockImplementation((id, { onComplete }) => { finish = onComplete; });
+        startEncounter('overlord');
+        expect(deps.cutscene.playCutscene).toHaveBeenCalledWith('overlord_arrives', expect.any(Object));
+        expect(deps.ui.showDialogue).not.toHaveBeenCalled();
+        finish();
+        expect(deps.ui.showDialogue).toHaveBeenCalledWith('Overlord', 'Kneel.');
+    });
+
+    test('a fight without a cutscene boss plays none', () => {
+        setup();
+        startEncounter('derelict_void_sentinel');
+        expect(deps.cutscene.playCutscene).not.toHaveBeenCalled();
     });
 });
 

@@ -99,6 +99,8 @@ function charge(event, combat) {
     return `${subject} is charging a heavy attack (${plural(event.roundsLeft, 'round')} left).`;
 }
 
+const empower = (event, combat) => `${possessive(unit(combat, event.uid))} attack rises by ${event.amount}.`;
+
 function intent(event, combat) {
     const enemy = unit(combat, event.uid);
     if (event.target.side === 'companion') return `${companionOf(combat).name} taunts ${enemy.subject}, drawing its attack.`;
@@ -132,7 +134,7 @@ function oxygen(event) {
 }
 
 const FORMATTERS = {
-    hit, miss, evade, block, break: breakEvent, interrupt, status, heal, momentum, charge, intent, surrender, line, roll, oxygen,
+    hit, miss, evade, block, break: breakEvent, interrupt, status, heal, momentum, charge, empower, intent, surrender, line, roll, oxygen,
     defeated: (event) => `${event.name} is defeated!`,
     phase: (event, combat) => `${unit(combat, event.uid).subject} enters its ${event.name} phase. ${event.msg}`,
     wave: (event) => `Wave ${event.index + 1}: ${event.enemies.join(', ')} arrive.`,

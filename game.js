@@ -13,22 +13,28 @@ import { initCharacter, createCharacter, gainXp, getCharacterAvatar, useHealItem
 import { initExploration, simulateExploration, travelDeeper } from './systems/exploration.js';
 import { initEvents, generateRandomEvent, handleEvent } from './systems/events.js';
 import { initSaveLoad, saveGame, loadGame, exportGame, importGame, autoSave, initializeSaveSystem } from './systems/saveload.js';
-import { initUI, showScreen, addLog, updateMissionLog, updateUI, showLevelUpNotification, hideLevelUpNotification, showVictoryMessage, showSaveMessage, toggleQuestLog, switchQuestTab, startGame, showDialog, hideDialog, showTravelScreen, showSettingsModal, showStatsAllocationUI, closeStatsAllocationUI, allocateStat, showAchievementsUI, closeAchievementsUI, switchShipTab, switchOperationsTab, updateQuickCrewPanel, showDerelictScreen, showDialogue, hideDialogue, showDialogueRoll, showEpilogueCrawl } from './systems/ui.js';
+import { initUI, showScreen, addLog, updateMissionLog, updateUI, showLevelUpNotification, hideLevelUpNotification, showVictoryMessage, showSaveMessage, toggleQuestLog, switchQuestTab, startGame, showDialog, hideDialog, showTravelScreen, showSettingsModal, showStatsAllocationUI, closeStatsAllocationUI, allocateStat, showAchievementsUI, closeAchievementsUI, switchShipTab, switchOperationsTab, switchMobileTab, updateQuickCrewPanel, showDerelictScreen, showDialogue, hideDialogue, showDialogueRoll, showEpilogueCrawl } from './systems/ui.js';
 import { initLocations, travelTo, getLocationDetails, getUnlockedLocations } from './systems/locations.js';
 import { setScene, clearScene, preloadScenes } from './systems/ui/viewscreen.js';
 import { initShop, buyItem, sellItem, getItemPrice, getItemSellPrice, orderItem, claimAllOrders } from './systems/shop.js';
 import { initMarket } from './systems/market.js';
 import { initCrafting, craftItem, discoverRecipe, getKnownRecipes, canCraft } from './systems/crafting.js';
-import { initSettings, getDifficulty, setDifficulty, getShowImages, setShowImages } from './systems/settings.js';
+import { initSettings, getDifficulty, setDifficulty, getShowImages, setShowImages, getLocale, setLocale, getVolume, setVolume, getMuted, setMuted } from './systems/settings.js';
 import { initShip, upgradeModule, getScannerLevel, getMedbayHealAmount } from './systems/ship.js';
 import { initDerelict, startDerelictRun, exploreRoom, escapeShip, failRun, turnLeft, turnRight, uTurn } from './systems/derelict.js';
 import { initSkills, hasSkill, getPassiveBonus } from './systems/skills.js';
 import { initUpgrades } from './systems/upgrades.js';
-import { initAchievements, checkAchievement } from './systems/achievements.js';
+import { initAchievements, checkAchievement, updateDailyProgress } from './systems/achievements.js';
 import { initCompanions, companionInterject, getActiveCompanion, getCompanionAbilityValue, resetCompanionTalkFlags, addTrust } from './systems/companions.js';
 import { initCybernetics, getActiveSynergies, getSystemInstability } from './systems/cybernetics.js';
+import { initAudio } from './systems/audio.js';
+import { eventEmitter } from './systems/eventEmitter.js';
+import { initCodex, unlockEnemyEntry } from './systems/codex.js';
+import { initCodexUI, showCodexUI, closeCodexUI } from './systems/ui/codex-ui.js';
+import { initCutscene, playCutscene, advanceBeat, skipCutscene } from './systems/cutscene.js';
+import { initCutsceneUI, renderCutscene, hideCutscene } from './systems/ui/cutscene-ui.js';
 import { rollRarity } from './systems/rarity.js';
-import { tToken } from './systems/theme-engine.js';
+import { tToken, localize } from './systems/theme-engine.js';
 import { handleInstallImplant, handleUninstallImplant, handleInstallModChip, handleUninstallModChip, handleBuySpecializationPoint } from './systems/ui/cybernetics-ui.js';
 
 import { locations } from './data/locations.js';
@@ -210,13 +216,17 @@ function initializeGame() {
     theme: { tToken },
     quests: { applyQuestFlagWrites, applyReputation, checkQuestProgress, resolveEncounterStep },
     rarity: { rollRarity },
-    achievements: { checkAchievement },
+    achievements: { checkAchievement, updateDailyProgress },
+    codex: { unlockEnemyEntry },
+    cutscene: { playCutscene },
+    eventEmitter,
     derelict: { failRun }
   });
   initCombatUI({
     root: document.getElementById("combatRoot"),
     getStatusIcon,
     tToken,
+    localize,
     onAction: (id) => performAction({ id }), // the screen hands over an action id; the engine takes { id }
     onTarget: setTarget,
     onEndTurn: endTurn,
@@ -336,6 +346,23 @@ function initializeGame() {
 
   // Initialize Settings
   initSettings();
+
+  // Initialize Audio
+  const audio = initAudio();
+  audio.setVolume(getVolume());
+  audio.mute(getMuted());
+
+  // Initialize Codex & Cutscenes
+  initCodex({
+    ...deps,
+    ui: { addLog }
+  });
+  initCodexUI({ state });
+  initCutsceneUI({ advanceBeat, skipCutscene });
+  initCutscene({
+    state,
+    ui: { renderCutscene, hideCutscene }
+  });
 }
 
 // ============================================

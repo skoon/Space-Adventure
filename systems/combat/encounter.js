@@ -37,6 +37,7 @@ function combatFields(template, stats, isBoss) {
         moves: template.moves,
         pattern: template.pattern ?? 'weighted',
         patternIndex: 0,
+        usedMoves: [],
         charge: null,
         phaseIndex: 0,
         resistances: template.resistances ?? null,

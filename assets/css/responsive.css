@@ -80,9 +80,10 @@ main.app-main .screen.active-screen {
   overflow: hidden;
 }
 
-/* Allow form/title/defeat screens to scroll internally on short viewports */
+/* Allow form/title/combat/defeat screens to scroll internally on short viewports */
 main.app-main #startScreen.active-screen,
 main.app-main #characterCreationScreen.active-screen,
+main.app-main #combatScreen.active-screen,
 main.app-main #defeatScreen.active-screen {
   overflow-y: auto;
 }
@@ -92,6 +93,14 @@ main.app-main #characterCreationScreen.active-screen > div,
 main.app-main #defeatScreen.active-screen > div {
   height: auto;
   min-height: 100%;
+}
+
+/* Combat actions stay in view while the fight scrolls behind them */
+#combatScreen .tc-controls {
+  position: sticky;
+  bottom: 0;
+  padding: 0.4rem 0;
+  background: var(--tc-bg);
 }
 
 footer.app-footer {
@@ -256,74 +265,7 @@ footer.app-footer {
     line-height: 1.15;
   }
 
-  /* --- Desktop Combat & Derelict (>= 768px) --- */
-
-  #combatScreen .combat-shell {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  #combatScreen .combat-top-area {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 0;
-    min-height: 0;
-    overflow: hidden;
-    padding: 0.5rem;
-    gap: 0.5rem;
-  }
-
-  #combatScreen .combat-combatants-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.55rem;
-    flex-shrink: 0;
-  }
-
-  #combatScreen .combat-combatants-grid .combat-glass-container {
-    padding: 0.65rem 0.85rem;
-  }
-
-  #combatScreen .combat-log-card {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 0;
-    min-height: 0;
-    overflow: hidden;
-    padding: 0.5rem 0.7rem;
-  }
-
-  #combatScreen .combat-log-scroll {
-    flex: 1 1 0;
-    min-height: 0;
-    max-height: none;
-    overflow-y: auto;
-  }
-
-  #combatScreen .combat-controls-bar {
-    flex-shrink: 0;
-    padding: 0.45rem 0.6rem;
-  }
-
-  #combatScreen .combat-controls-bar #combatStancePanel {
-    padding: 0.3rem 0.5rem;
-    margin-bottom: 0.35rem;
-  }
-
-  #combatScreen .combat-controls-bar .combat-action-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.4rem;
-    margin-bottom: 0.35rem;
-  }
-
-  #combatScreen .combat-controls-bar button {
-    padding: 0.42rem 0.6rem;
-    font-size: 0.8rem;
-  }
+  /* --- Desktop Derelict (>= 768px) --- */
 
   #derelictScreen .derelict-shell {
     display: flex;
@@ -672,79 +614,8 @@ footer.app-footer {
 
   /* --- Mobile Combat (< 768px) --- */
 
-  #combatScreen .combat-shell {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  #combatScreen .combat-top-area {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 0;
-    min-height: 0;
-    overflow: hidden;
-    padding: 0.4rem;
-    gap: 0.4rem;
-  }
-
-  #combatScreen .combat-combatants-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.4rem;
-    flex-shrink: 0;
-  }
-
-  #combatScreen .combat-combatants-grid .combat-glass-container {
-    padding: 0.45rem;
-  }
-
-  #combatScreen .combat-combatants-grid h2 {
-    font-size: 0.95rem;
-  }
-
-  #combatScreen .combat-log-card {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 0;
-    min-height: 0;
-    overflow: hidden;
-    padding: 0.45rem;
-  }
-
-  #combatScreen .combat-log-scroll {
-    flex: 1 1 0;
-    min-height: 0;
-    max-height: none;
-    overflow-y: auto;
-  }
-
-  #combatScreen .combat-controls-bar {
-    flex-shrink: 0;
-    padding: 0.4rem;
-    max-height: 46dvh;
-    overflow-y: auto;
-  }
-
-  #combatScreen .combat-controls-bar #combatStancePanel {
-    flex-wrap: wrap;
-    padding: 0.35rem;
-    margin-bottom: 0.35rem;
-  }
-
-  #combatScreen .combat-controls-bar .combat-action-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem;
-    margin-bottom: 0.35rem;
-  }
-
-  #combatScreen .combat-controls-bar button {
+  #combatScreen .tc-controls button {
     min-height: var(--touch-target-min);
-    padding: 0.4rem 0.5rem;
-    font-size: 0.78rem;
   }
 
   /* --- Mobile Derelict (< 768px) --- */

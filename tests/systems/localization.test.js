@@ -219,9 +219,6 @@ describe('Voice-Over & Localization (EN/ES)', () => {
             expect(codexBtn.textContent).toBe('📖 Códice');
             expect(districtsBtn.textContent).toBe('🏢 Distritos locales');
 
-            const attackLabel = document.querySelector('[data-i18n="combat_attack"]');
-            expect(attackLabel.textContent).toBe('Atacar');
-            expect(attackLabel.parentElement.textContent.replace(/\s+/g, ' ').trim()).toBe('⚔️ Atacar (2 AP)');
         });
     });
 

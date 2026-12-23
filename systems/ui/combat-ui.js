@@ -8,14 +8,16 @@ const ITEM_PREFIX = 'item:';
 const ORDER_PREFIX = 'order:';
 const GROUP_ITEMS = 'items';
 const GROUP_ORDERS = 'orders';
-const ITEM_LABEL = 'Item';
+const ITEM_LABEL_KEY = 'combat_item';
+// Actions with a translation in data/locales.js; the others show the engine's label.
+const ACTION_LABEL_KEYS = { attack: 'combat_attack', block: 'combat_block', dodge: 'combat_dodge' };
 
 let ui = null;
 let lastRender = null;
 let openGroup = null;
 
 export function initCombatUI(options) {
-    const required = ['root', 'getStatusIcon', 'tToken', 'onAction', 'onTarget', 'onEndTurn', 'onChoice'];
+    const required = ['root', 'getStatusIcon', 'tToken', 'localize', 'onAction', 'onTarget', 'onEndTurn', 'onChoice'];
     required.forEach(key => {
         if (!options[key]) throw new Error(`initCombatUI requires ${key}`);
     });
@@ -48,9 +50,19 @@ function statusRow(unit) {
     return row;
 }
 
-function intentText(intent, hiddenLabel) {
+// e.g. "Slam 40 (charging: 1)", "Flurry 5×3", "Snipe 17 → Lyra"
+function intentText(intent, combat) {
     if (!intent) return '';
-    return intent.hidden ? hiddenLabel : intent.label;
+    if (intent.hidden) return ui.tToken('combatHiddenIntent');
+    const { damage, hits, heal, drain, attackBuff } = intent.preview ?? {};
+    const parts = [intent.label];
+    if (damage !== undefined) parts.push(hits ? `${damage}×${hits}` : `${damage}`);
+    if (heal !== undefined) parts.push(`+${heal}`);
+    if (attackBuff !== undefined) parts.push(`(+${attackBuff} ATK)`);
+    if (drain !== undefined) parts.push(`(-${drain} ${ui.tToken('combatMomentum')})`);
+    if (intent.chargeLeft > 0) parts.push(`(charging: ${intent.chargeLeft})`);
+    if (intent.target?.side === 'companion') parts.push(`→ ${combat.companion.name}`);
+    return parts.join(' ');
 }
 
 function enemyCard(enemy, combat, context) {
@@ -62,7 +74,7 @@ function enemyCard(enemy, combat, context) {
     card.append(bar('tc-hp', enemy.hp, enemy.maxHp), el('div', 'tc-numbers', `HP ${enemy.hp}/${enemy.maxHp}`));
     card.append(bar('tc-brk', enemy.breakCurrent, enemy.breakMax), el('div', 'tc-numbers', `BRK ${enemy.breakCurrent}/${enemy.breakMax}`));
     card.append(statusRow(enemy));
-    card.append(el('div', 'tc-intent', intentText(visibleIntent(enemy, combat, context), ui.tToken('combatHiddenIntent'))));
+    card.append(el('div', 'tc-intent', intentText(visibleIntent(enemy, combat, context), combat)));
     return card;
 }
 
@@ -93,8 +105,17 @@ function costText(action) {
     return action.momentum ? `${action.ap}·◆${action.momentum}` : `${action.ap}`;
 }
 
+// data-i18n lets a language change relabel the text while it is on screen.
+function localizedLabel(key) {
+    const label = el('span', null, ui.localize(key));
+    label.dataset.i18n = key;
+    return label;
+}
+
 function actionButton(action, locked, onClick) {
-    const button = el('button', 'tc-action', `${action.label} ${costText(action)}`);
+    const button = el('button', 'tc-action');
+    const labelKey = ACTION_LABEL_KEYS[action.id];
+    button.append(labelKey ? localizedLabel(labelKey) : action.label, ` ${costText(action)}`);
     button.type = 'button';
     button.disabled = locked || !action.enabled;
     if (!action.enabled && action.reason) button.title = action.reason;
@@ -103,7 +124,8 @@ function actionButton(action, locked, onClick) {
 }
 
 function groupToggle(name, label, locked) {
-    const button = el('button', 'tc-action tc-group', label);
+    const button = el('button', 'tc-action tc-group');
+    button.append(label);
     button.type = 'button';
     button.disabled = locked;
     if (openGroup === name) button.classList.add('tc-open');
@@ -124,7 +146,7 @@ function actionBar(combat, actions, locked) {
         ui.onAction(action.id);
     };
     plain.forEach(action => section.append(actionButton(action, locked, choose(action))));
-    if (items.length) section.append(groupToggle(GROUP_ITEMS, ITEM_LABEL, locked));
+    if (items.length) section.append(groupToggle(GROUP_ITEMS, localizedLabel(ITEM_LABEL_KEY), locked));
     if (orders.length) {
         section.append(groupToggle(GROUP_ORDERS, `${ui.tToken('combatOrder')} ${combat.companion.name}`, locked));
     }

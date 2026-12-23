@@ -13,6 +13,35 @@ export const CODEX_CATEGORY_META = {
     characters: { id: 'characters', label: 'Characters', icon: '👤' }
 };
 
+// Enemy name (data/enemies.js) -> the codex entry that defeating it unlocks.
+export const codexEnemyMap = {
+    'Xenobot': 'xenobot',
+    'Plasmavore': 'plasmavore',
+    'Nano Swarm': 'nano_swarm',
+    'Sand Worm': 'sand_worm',
+    'Void Stalker': 'void_stalker',
+    'Derelict Security Drone': 'derelict_security_drone',
+    'Infestation Swarm': 'infestation_swarm',
+    'Mutated Crewmate': 'mutated_crewmate',
+    'Void Corsair Raider': 'void_corsair_raider',
+    'Magma Elemental': 'magma_elemental',
+    'Ashen Hulk': 'ashen_hulk',
+    'Frost parasite': 'frost_parasite',
+    'Cryo Drake': 'cryo_drake',
+    'Eldritch Shade': 'eldritch_shade',
+    'Security Sentinel': 'security_sentinel',
+    'Void Corsair Reaver': 'void_corsair_reaver',
+    'Repair Drone': 'repair_drone',
+    'Corsair Gunner': 'corsair_gunner',
+    'Corsair Medic': 'corsair_medic',
+    'Federation Patrol Cruiser': 'federation_patrol_cruiser',
+    'Void Corsair Bounty Hunter': 'void_corsair_bounty_hunter',
+    'Overlord Xylar': 'overlord_xylar',
+    'The Great Sandworm': 'great_sandworm',
+    'Void Stalker Alpha': 'void_stalker_alpha',
+    'Void Sentinel Alpha': 'void_sentinel_alpha'
+};
+
 export const codexEntries = [
     // Locations
     {
@@ -290,6 +319,54 @@ export const codexEntries = [
         summary: 'Cutthroat pirate boarders outfitted in vacuum-sealed assault armor.',
         body: 'Hardened veterans of rim-world ambushes, Void Corsair Raiders specialize in high-risk derelict salvage and hostile ship-to-ship boarding actions. Equipped with reinforced mag-boots, thermal cutters, and high-output energy carbines, they shoot first and loot whatever remains.',
         unlockHint: 'Defeat a Void Corsair Raider aboard a derelict ship.'
+    },
+    {
+        id: 'void_corsair_reaver',
+        category: 'enemies',
+        title: 'Void Corsair Reaver',
+        summary: 'Fast-moving corsair cutthroats who fight in packs and know when to quit.', // DRAFT
+        body: 'Reavers are the front line of any Void Corsair raid: lightly armored, quick with a cutlass, and paid by the share. They pick out the weakest target in a crew and lunge for it. Few are loyal enough to die for a cargo, and a badly wounded Reaver will often drop the blade and bargain.', // DRAFT
+        unlockHint: 'Defeat a Void Corsair Reaver.'
+    },
+    {
+        id: 'repair_drone',
+        category: 'enemies',
+        title: 'Repair Drone',
+        summary: 'Hovering maintenance units that keep war machines standing.', // DRAFT
+        body: 'Built to patch hulls under fire, Repair Drones follow combat machines into battle and weld them back together. Their cutting arcs do little harm, but a machine under their care can take far more punishment than its plating suggests. Veteran crews shoot the drone first.', // DRAFT
+        unlockHint: 'Defeat a Repair Drone.'
+    },
+    {
+        id: 'corsair_gunner',
+        category: 'enemies',
+        title: 'Corsair Gunner',
+        summary: 'Corsair marksmen who cover a boarding party from the rear.', // DRAFT
+        body: 'Gunners learn their trade on the swaying decks of raiding skiffs. They hang back behind the Reavers, choose the most exposed target, and place a careful shot or empty a full burst. Pushed into close quarters without support, most would rather surrender than trade blows.', // DRAFT
+        unlockHint: 'Defeat a Corsair Gunner.'
+    },
+    {
+        id: 'corsair_medic',
+        category: 'enemies',
+        title: 'Corsair Medic',
+        summary: 'Black-market surgeons who keep corsair crews on their feet.', // DRAFT
+        body: 'Many Corsair Medics once served on Federation or Syndicate ships before debt or disgrace sent them to the rim. They carry stolen stimpacks and a sidearm, and they reach a wounded crewmate faster than most fleet doctors. A raid with a Medic behind it rarely ends quickly.', // DRAFT
+        unlockHint: 'Defeat a Corsair Medic.'
+    },
+    {
+        id: 'federation_patrol_cruiser',
+        category: 'enemies',
+        title: 'Federation Patrol Cruiser',
+        summary: 'Armored customs vessels that enforce Federation law in open space.', // DRAFT
+        body: 'Patrol Cruisers guard the shipping lanes and stop captains who have earned the wrong kind of file at Federation Command. Heavy plating and point-defense guns make them slow to bring down, and a charged broadside can cripple a small ship. Their crews do not take surrenders lightly, or offer their own.', // DRAFT
+        unlockHint: 'Defeat a Federation Patrol Cruiser.'
+    },
+    {
+        id: 'void_corsair_bounty_hunter',
+        category: 'enemies',
+        title: 'Void Corsair Bounty Hunter',
+        summary: 'Hired trackers sent after captains who crossed the corsairs.', // DRAFT
+        body: 'When a debt to the Void Corsairs goes unpaid, a Bounty Hunter collects it. They study a mark for weeks, learn its routes, and strike between ports where no patrol will answer. Each one wears an emblem earned from a finished contract, and taking it is an insult the corsairs remember.', // DRAFT
+        unlockHint: 'Defeat a Void Corsair Bounty Hunter.'
     },
     {
         id: 'magma_elemental',

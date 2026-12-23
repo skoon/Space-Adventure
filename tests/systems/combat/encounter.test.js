@@ -56,7 +56,7 @@ describe('scaleEnemy / scaleBoss', () => {
     test('copies combat fields from the template with safe defaults', () => {
         const e = scaleEnemy(grunt, mkCtx(), HALF);
         expect(e).toMatchObject({
-            name: 'Grunt', role: 'striker', moves: MOVES, pattern: 'weighted', patternIndex: 0, charge: null, phaseIndex: 0,
+            name: 'Grunt', role: 'striker', moves: MOVES, pattern: 'weighted', patternIndex: 0, usedMoves: [], charge: null, phaseIndex: 0,
             resistances: { Thermal: 0.5 }, evasion: { Physical: 0.2 }, onDeath: { damage: 5 }, surrender: true,
             hiddenIntent: false, surrenderOffered: false, drops: ['Scrap'], isBoss: false,
             defeated: false, surrendered: false, statuses: [], intent: null

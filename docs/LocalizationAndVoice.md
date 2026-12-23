@@ -12,7 +12,7 @@ Galactic Odyssey supports multi-language localization (English and Spanish) via 
 | [`systems/ui/settings-ui.js`](../systems/ui/settings-ui.js) | Settings modal UI wiring volume sliders, mute toggles, and language selectors. |
 | [`systems/audio.js`](../systems/audio.js) | `AudioManager` methods `playVoice(key)`, `stopVoice()`, handling voice clips with master volume and mute integration. |
 | [`systems/ui/dialogue-ui.js`](../systems/ui/dialogue-ui.js) | Automatically triggers `playVoice(speakerKey)` when opening dialogue (`showDialogue`) and `stopVoice()` on close (`hideDialogue`). |
-| [`systems/combat.js`](../systems/combat.js) | Refreshes combat UI button labels (`updateCombatUI`) through localized dictionaries. |
+| [`systems/ui/combat-ui.js`](../systems/ui/combat-ui.js) | Draws the Attack, Block, Dodge and Item buttons through `localize()`, tagged with `data-i18n`. Class actions, stances and companion orders are English only. |
 | [`index.html`](../index.html) | DOM elements marked with `data-i18n="..."` attributes for automatic translation. |
 | [`tests/systems/localization.test.js`](../tests/systems/localization.test.js), [`tests/systems/settings.test.js`](../tests/systems/settings.test.js) | Jest test suites verifying translation accuracy, emoji preservation, DOM updates, and voice playback lifecycle. |
 

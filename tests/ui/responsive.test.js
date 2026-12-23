@@ -141,13 +141,23 @@ describe('Responsive Single-Screen & Mobile Cockpit UI', () => {
                 'missionLog',
                 'inventory',
                 'viewscreenPanel',
-                'combatLog',
+                'combatRoot',
                 'derelictScreen'
             ];
 
             criticalIds.forEach((id) => {
                 expect(document.getElementById(id)).not.toBeNull();
             });
+        });
+
+        test('the combat screen scrolls inside the locked viewport and keeps its action buttons in view', () => {
+            const css = fs.readFileSync(cssPath, 'utf8');
+            const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector, body }));
+            const declares = (selector, declaration) =>
+                rules.some(rule => rule.selector.includes(selector) && rule.body.includes(declaration));
+
+            expect(declares('#combatScreen.active-screen', 'overflow-y: auto')).toBe(true);
+            expect(declares('#combatScreen .tc-controls', 'position: sticky')).toBe(true);
         });
 
         test('responsive.css defines viewport lock (100dvh) and mobile breakpoint (max-width: 767px)', () => {

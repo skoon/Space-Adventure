@@ -107,6 +107,24 @@ describe('chooseIntent', () => {
         expect(chooseIntent(e, combat({ enemies: [e] }), context(), rngNever).intent.moveId).toBe('brace');
     });
 
+    test('playerStatus triggers while the player has that status', () => {
+        const shatter = move({ id: 'shatter', when: { playerStatus: 'frozen' } });
+        const e = enemy({ moves: [move(), shatter] });
+        const withStatuses = (statuses) => combat({ enemies: [e], player: { hp: 30, maxHp: 30, stance: 'Balanced', statuses } });
+        expect(chooseIntent(e, withStatuses([{ type: 'frozen', duration: 1 }]), context(), rngNever).intent.moveId).toBe('shatter');
+        expect(chooseIntent(e, withStatuses([{ type: 'burn', duration: 1 }]), context(), sequenceRng([0])).intent.moveId).toBe('slash');
+    });
+
+    test('a once-only move is not picked again after it has been used', () => {
+        const rage = move({ id: 'rage', once: true, when: { selfHpBelow: 0.5 } });
+        const pick = (usedMoves) => {
+            const e = enemy({ hp: 2, moves: [move(), rage], usedMoves });
+            return chooseIntent(e, combat({ enemies: [e] }), context(), sequenceRng([0])).intent.moveId;
+        };
+        expect(pick([])).toBe('rage');
+        expect(pick(['rage'])).toBe('slash');
+    });
+
     test('weighted pick by cumulative weight', () => {
         const e = enemy({ moves: [move({ id: 'a', weight: 3 }), move({ id: 'b', weight: 1 })] });
         const c = combat({ enemies: [e] });
@@ -230,6 +248,11 @@ describe('previewIntent', () => {
         expect(previewIntent(drain.intent, drain.e, drain.c, context()).preview).toEqual({ drain: 2 });
     });
 
+    test('an attack that powers the enemy up previews the powered-up damage and the buff', () => {
+        const rage = build(move({ id: 'rage', multiplier: 1.5, effect: { attackBuff: 6 } }));
+        expect(previewIntent(rage.intent, rage.e, rage.c, context()).preview).toEqual({ damage: 34, attackBuff: 6 });
+    });
+
     test('guard has an empty preview', () => {
         const g = build(move({ id: 'g', kind: 'guard', target: 'self' }));
         expect(previewIntent(g.intent, g.e, g.c, context()).preview).toEqual({});
@@ -250,6 +273,16 @@ describe('visibility', () => {
         const e = enemy({ intent });
         expect(visibleIntent(e, combat(), context())).toEqual(intent);
         expect(isTelegraphed(e, combat(), context())).toBe(true);
+    });
+
+    test('a visible intent shows damage against the defense the player has now', () => {
+        const shielded = combat({ player: { hp: 30, maxHp: 30, stance: 'Balanced', statuses: [{ type: 'defenseBoost', value: 4 }] } });
+        expect(visibleIntent(enemy({ intent }), shielded, context()).preview).toEqual({ damage: 11 });
+    });
+
+    test('a stunned enemy shows that it is stunned', () => {
+        const stunned = { kind: 'stunned', label: 'Stunned' };
+        expect(visibleIntent(enemy({ intent: stunned }), combat(), context())).toEqual(stunned);
     });
 
     test('hidden intents show ??? unless scanner >= 2 or Scientist', () => {

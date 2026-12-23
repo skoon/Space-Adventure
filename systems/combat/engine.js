@@ -306,13 +306,25 @@ function advanceCharge(draft, enemy) {
     emit(draft, { type: 'charge', uid: enemy.uid, roundsLeft });
 }
 
+// Runs as the move fires, so a stun before then delays a once-only move instead of using it up.
+function applyMoveCost(draft, uid, move) {
+    const enemy = getEnemy(draft, uid);
+    const attackBuff = move.effect?.attackBuff ?? 0;
+    if (!move.once && !attackBuff) return enemy;
+    const usedMoves = move.once ? [...enemy.usedMoves, move.id] : enemy.usedMoves;
+    const changed = { ...enemy, attack: enemy.attack + attackBuff, usedMoves };
+    setEnemy(draft, changed);
+    if (attackBuff) emit(draft, { type: 'empower', uid, amount: attackBuff });
+    return changed;
+}
+
 function fire(draft, enemy) {
     const { intent } = enemy;
     const execute = EXECUTORS[intent.kind];
     if (!execute) throw new Error(`Enemy ${enemy.name} has an intent it cannot carry out: ${intent.kind}`);
     if (intent.kind === 'heavy') setEnemy(draft, { ...enemy, charge: null });
     const move = moveOf(enemy, intent.moveId);
-    execute(draft, enemy, intent, move);
+    execute(draft, applyMoveCost(draft, enemy.uid, move), intent, move);
 }
 
 function enemyAct(draft, uid) {

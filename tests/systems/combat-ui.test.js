@@ -2,6 +2,7 @@ import { initCombatUI, renderCombat } from '../../systems/ui/combat-ui.js';
 import { getAvailableActions } from '../../systems/combat/actions.js';
 import { SURRENDER_OPTIONS, OFFER_OPTIONS } from '../../systems/combat/story.js';
 import { theme } from '../../data/theme.js';
+import { localize, setLocale, applyLocaleToDOM } from '../../systems/theme-engine.js';
 
 jest.mock('../../systems/combat/actions.js', () => ({
     ...jest.requireActual('../../systems/combat/actions.js'),
@@ -17,9 +18,12 @@ const ACTIONS = [
     { id: 'order:heal', label: 'Heal', icon: '🤝', ap: 1, momentum: 0, enabled: true, reason: null }
 ];
 
+// Attack 20 against the Vanguard stance's 5 defense: Slam hits for 40.
+const SLAM = { id: 'slam', kind: 'heavy', label: 'Slam', multiplier: 2.25, chargeRounds: 1, target: 'player' };
+const intentOf = (move, over = {}) => ({ moveId: move.id, kind: move.kind, target: { side: 'player' }, label: move.label, ...over });
 const enemy = (uid, over = {}) => ({
-    uid, name: `Enemy ${uid}`, hp: 30, maxHp: 40, breakCurrent: 10, breakMax: 20, statuses: [],
-    intent: { moveId: 'slam', kind: 'heavy', target: { side: 'player' }, label: 'Slam 40', preview: { damage: 40 } },
+    uid, name: `Enemy ${uid}`, hp: 30, maxHp: 40, attack: 20, breakCurrent: 10, breakMax: 20, statuses: [],
+    moves: [SLAM], intent: intentOf(SLAM, { chargeLeft: 0 }),
     isBoss: false, defeated: false, surrendered: false, ...over
 });
 
@@ -27,11 +31,11 @@ const makeCombat = (over = {}) => ({
     round: 2, phase: 'player', outcome: null, pendingChoice: null, log: [],
     enemies: [enemy('e1'), enemy('e2', { hiddenIntent: true })],
     player: { hp: 80, maxHp: 120, ap: 2, maxAp: 3, momentum: 3, maxMomentum: 5, stance: 'Vanguard', statuses: [], targetUid: 'e1' },
-    companion: { name: 'Lyra', hp: 40, maxHp: 60, downed: false, statuses: [],
+    companion: { name: 'Lyra', hp: 40, maxHp: 60, defense: 3, downed: false, statuses: [],
         intent: { moveId: 'heal', kind: 'heal', target: { side: 'player' }, label: 'Heal you +30', preview: { heal: 30 } } },
     ...over
 });
-const context = (over = {}) => ({ role: 'Warrior', scannerLevel: 0, environment: null, data: { bosses: [] }, ...over });
+const context = (over = {}) => ({ role: 'Warrior', scannerLevel: 0, environment: null, player: { defense: 0 }, data: { bosses: [] }, ...over });
 
 let root;
 let handlers;
@@ -41,7 +45,7 @@ beforeEach(() => {
     handlers = { onAction: jest.fn(), onTarget: jest.fn(), onEndTurn: jest.fn(), onChoice: jest.fn() };
     getAvailableActions.mockReturnValue(ACTIONS);
     initCombatUI({
-        root, getStatusIcon: jest.fn(type => `[${type}]`), tToken: key => theme[key] || key, ...handlers
+        root, getStatusIcon: jest.fn(type => `[${type}]`), tToken: key => theme[key] || key, localize, ...handlers
     });
 });
 
@@ -63,6 +67,52 @@ describe('combat ui', () => {
         expect(cards()[1].textContent).not.toContain('Slam 40');
     });
 
+    describe('what an enemy is about to do', () => {
+        const shown = (move, over = {}, combatOver = {}) => {
+            const acting = enemy('e1', { moves: [move], intent: intentOf(move, over) });
+            renderCombat(makeCombat({ enemies: [acting], ...combatOver }), context());
+            return root.querySelector('.tc-enemy .tc-intent').textContent;
+        };
+
+        test('a multi-hit move shows damage per hit and the number of hits', () => {
+            expect(shown({ id: 'f', kind: 'multi', label: 'Flurry', hits: 3, multiplier: 0.5, target: 'player' })).toBe('Flurry 5×3');
+        });
+
+        test('a charging move shows the rounds left, and no countdown once it is ready', () => {
+            expect(shown(SLAM, { chargeLeft: 1 })).toBe('Slam 40 (charging: 1)');
+            expect(shown(SLAM, { chargeLeft: 0 })).toBe('Slam 40');
+        });
+
+        test('an attack on the companion names the companion', () => {
+            const snipe = { id: 's', kind: 'attack', label: 'Snipe', multiplier: 1, target: 'companion' };
+            expect(shown(snipe, { target: { side: 'companion' } })).toBe('Snipe 17 → Lyra');
+        });
+
+        test('a power-up shows how much attack it adds', () => {
+            const rage = { id: 'r', kind: 'attack', label: 'Rage', multiplier: 1, target: 'player', effect: { attackBuff: 6 } };
+            expect(shown(rage)).toBe('Rage 21 (+6 ATK)');
+        });
+
+        test('a repair shows how much it heals', () => {
+            const repair = { id: 'p', kind: 'support', label: 'Repair', target: 'allyLowestHp', effect: { heal: 0.2 } };
+            expect(shown(repair, { target: { side: 'enemy', uid: 'e1' } })).toBe('Repair +8');
+        });
+
+        test('a drain shows the Momentum it takes', () => {
+            const jam = { id: 'j', kind: 'debuff', label: 'Jam', target: 'player', effect: { momentumDrain: 2 } };
+            expect(shown(jam)).toBe(`Jam (-2 ${theme.combatMomentum})`);
+        });
+
+        test('a move with nothing to measure shows only its name', () => {
+            expect(shown({ id: 'g', kind: 'guard', label: 'Brace', target: 'self' }, { target: { side: 'enemy', uid: 'e1' } })).toBe('Brace');
+        });
+
+        test('a stunned enemy shows only that it is stunned', () => {
+            renderCombat(makeCombat({ enemies: [enemy('e1', { intent: { kind: 'stunned', label: 'Stunned' } })] }), context());
+            expect(root.querySelector('.tc-enemy .tc-intent').textContent).toBe('Stunned');
+        });
+    });
+
     test('status icons come from the injected getStatusIcon', () => {
         const combat = makeCombat({ enemies: [enemy('e1', { statuses: [{ type: 'burn' }] })] });
         renderCombat(combat, context());
@@ -75,6 +125,30 @@ describe('combat ui', () => {
         expect(cards()[1].classList.contains('tc-target')).toBe(false);
         cards()[1].click();
         expect(handlers.onTarget).toHaveBeenCalledWith('e2');
+    });
+
+    describe('language', () => {
+        afterEach(() => setLocale('en'));
+
+        test('Attack, Block, Dodge and Item are drawn in the active language, with their cost', () => {
+            getAvailableActions.mockReturnValue([...ACTIONS, { id: 'dodge', label: 'Dodge', icon: '💨', ap: 1, momentum: 0, enabled: true, reason: null }]);
+            setLocale('es');
+            renderCombat(makeCombat(), context());
+            const labels = buttons().map(b => b.textContent);
+            expect(labels).toEqual(expect.arrayContaining(['Atacar 1', 'Bloquear 1', 'Esquivar 1', 'Objeto']));
+            expect(labels).toContain('Power Strike 2·◆3'); // no translation exists for kit actions
+        });
+
+        test('switching language mid-fight relabels the buttons already on screen and keeps their cost', () => {
+            renderCombat(makeCombat(), context());
+            const attack = button('Attack');
+            setLocale('es');
+            applyLocaleToDOM();
+            expect(attack.textContent).toBe('Atacar 1');
+            setLocale('en');
+            applyLocaleToDOM();
+            expect(attack.textContent).toBe('Attack 1');
+        });
     });
 
     test('actions call onAction with the action; disabled ones carry the reason as title and do nothing', () => {
@@ -140,7 +214,7 @@ describe('combat ui', () => {
     });
 
     test('choice buttons are labelled with the combatChoice theme token for each option', () => {
-        initCombatUI({ root, getStatusIcon: jest.fn(), tToken: key => `T:${key}`, ...handlers });
+        initCombatUI({ root, getStatusIcon: jest.fn(), tToken: key => `T:${key}`, localize, ...handlers });
         const labels = () => [...root.querySelectorAll('.tc-choice-option')].map(b => b.textContent);
         renderCombat(makeCombat({ pendingChoice: { kind: 'surrender', enemyUid: 'e1', options: SURRENDER_OPTIONS } }), context());
         expect(labels()).toEqual(['T:combatChoiceSpare', 'T:combatChoiceExecute', 'T:combatChoiceInterrogate']);

@@ -20,6 +20,28 @@ test.each(allTemplates)('%s has a role and valid moves', (name, t) => {
   }
 });
 
+const CONDITIONS = ['allyHpBelow', 'selfHpBelow', 'playerStatus'];
+
+test.each(allTemplates)('%s only uses conditions the engine knows, and a once-only move has one', (name, t) => {
+  for (const m of t.moves) {
+    if (m.once) expect(m.when).toBeDefined();
+    if (m.when) {
+      expect(Object.keys(m.when)).toHaveLength(1);
+      expect(CONDITIONS).toContain(Object.keys(m.when)[0]);
+    }
+  }
+});
+
+test('the Hulk and the Stalker power up once below half health, and the Drake shatters a frozen player', () => {
+  const move = (name, id) => byName(name).moves.find(m => m.id === id);
+  expect(move('Ashen Hulk', 'molten_rage')).toMatchObject({
+    kind: 'attack', multiplier: 1.4, target: 'player', once: true, when: { selfHpBelow: 0.5 }, effect: { attackBuff: 6 } });
+  expect(move('Void Stalker', 'void_charge')).toMatchObject({
+    kind: 'attack', multiplier: 1.5, target: 'player', once: true, when: { selfHpBelow: 0.5 }, effect: { attackBuff: 8 } });
+  expect(move('Cryo Drake', 'shatter_strike')).toMatchObject({
+    kind: 'attack', multiplier: 2.0, target: 'player', when: { playerStatus: 'frozen' } });
+});
+
 test.each(allTemplates)('%s has at least one damaging move', (name, t) => {
   expect(t.moves.some(m => ['attack', 'multi', 'heavy'].includes(m.kind))).toBe(true);
 });

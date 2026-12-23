@@ -27,6 +27,11 @@ const TEMPLATES = [
         { id: 'slam', kind: 'heavy', label: 'Slam', multiplier: 2, chargeRounds: 1, target: 'player' },
         { id: 'jab', kind: 'attack', label: 'Jab', multiplier: 1, target: 'player' }
     ] }),
+    tpl('Rager', { moves: [
+        HIT,
+        { id: 'rage', kind: 'attack', label: 'Rage', multiplier: 1.5, target: 'player', once: true,
+            when: { selfHpBelow: 0.5 }, effect: { attackBuff: 6 } }
+    ] }),
     tpl('Shade', { hiddenIntent: true, moves: [{ id: 'flurry', kind: 'multi', label: 'Flurry', hits: 3, multiplier: 0.5, target: 'player' }] }),
     tpl('Statue', { attack: 1, moves: [GUARD] }),
     tpl('Drainer', { moves: [{ id: 'jam', kind: 'debuff', label: 'Jam', target: 'player',
@@ -203,6 +208,79 @@ describe('round loop', () => {
         const res = endPlayerTurn(act(combat, 'dodge', ctx).combat, ctx, HALF);
         expect(res.combat.player.momentum).toBe(0);
         expect(res.combat.player.ap).toBe(3);
+    });
+});
+
+describe('power-up moves', () => {
+    // A Rager below half health that has just shown its rage.
+    const raging = () => {
+        const { ctx, combat } = start(['Rager']);
+        const hurt = tweak(combat, d => { d.enemies[0].hp = 40; });
+        return { ctx, combat: endPlayerTurn(hurt, ctx, HALF).combat };
+    };
+
+    test('the enemy shows the powered-up hit a round ahead and is not stronger yet', () => {
+        const { combat } = raging();
+        expect(combat.enemies[0].intent).toMatchObject({ moveId: 'rage', preview: { damage: 35, attackBuff: 6 } });
+        expect(combat.enemies[0].attack).toBe(20);
+    });
+
+    test('it hits for the shown damage, stays stronger and never repeats the move', () => {
+        const { ctx, combat } = raging();
+        const res = endPlayerTurn(combat, ctx, HALF);
+        expect(hitsOn(res.events, 'player').map(h => h.amount)).toEqual([35]);
+        expect(ofType(res.events, 'empower')).toEqual([{ type: 'empower', uid: 'e1', amount: 6 }]);
+        expect(res.combat.enemies[0].attack).toBe(26);
+        expect(res.combat.enemies[0].intent).toMatchObject({ moveId: 'hit', preview: { damage: 22 } });
+        const next = endPlayerTurn(res.combat, ctx, HALF);
+        expect(next.combat.enemies[0].attack).toBe(26);
+        expect(next.combat.enemies[0].intent.moveId).toBe('hit');
+    });
+
+    test('dodging avoids the hit but not the power-up', () => {
+        const { ctx, combat } = raging();
+        const res = endPlayerTurn(act(combat, 'dodge', ctx).combat, ctx, HALF);
+        expect(hitsOn(res.events, 'player')).toEqual([]);
+        expect(res.combat.enemies[0].attack).toBe(26);
+    });
+
+    test('a stun before it fires delays the move instead of using it up', () => {
+        const { ctx, combat } = raging();
+        const stunned = tweak(combat, d => {
+            d.enemies[0].statuses = [{ type: 'stunned', duration: 1 }];
+            d.enemies[0].intent = { kind: 'stunned', label: 'Stunned' };
+        });
+        const res = endPlayerTurn(stunned, ctx, HALF);
+        expect(res.combat.enemies[0].attack).toBe(20);
+        expect(res.combat.enemies[0].intent.moveId).toBe('rage');
+    });
+});
+
+describe('Cryo Drake', () => {
+    const biting = () => {
+        const { ctx, combat } = start(['Cryo Drake'], { data: { enemies: realEnemies, bosses: realBosses, items: {} } });
+        const bite = tweak(combat, d => {
+            d.enemies[0].intent = { moveId: 'freezing_bite', kind: 'attack', target: { side: 'player' }, label: 'Freezing Bite', preview: {} };
+            d.enemies[0].charge = null;
+        });
+        return { ctx, combat: bite };
+    };
+
+    test('a bite that lands freezes the player, and the Drake shows a double-damage strike it uses once', () => {
+        const { ctx, combat } = biting();
+        const frozen = endPlayerTurn(combat, ctx, HALF).combat;
+        expect(frozen.player.ap).toBe(2);
+        expect(frozen.enemies[0].intent).toMatchObject({ moveId: 'shatter_strike', preview: { damage: 36 } });
+        const shattered = endPlayerTurn(frozen, ctx, HALF);
+        expect(hitsOn(shattered.events, 'player').map(h => h.amount)).toEqual([36]);
+        expect(shattered.combat.enemies[0].intent.moveId).not.toBe('shatter_strike');
+    });
+
+    test('dodging the bite avoids both the freeze and the strike', () => {
+        const { ctx, combat } = biting();
+        const res = endPlayerTurn(act(combat, 'dodge', ctx).combat, ctx, HALF).combat;
+        expect(res.player.ap).toBe(3);
+        expect(res.enemies[0].intent.moveId).not.toBe('shatter_strike');
     });
 });
 

@@ -33,6 +33,8 @@ const EVENT_CALLOUTS = { saved: 'saved', companionDowned: 'downed' };
 const INTENT_CALLOUTS = ['heavy', 'support'];
 const LOSS_HP_FRACTION = 0.5;
 const SETBACK_CREDIT_FRACTION = 0.1;
+// Below this share of max HP the fight counts as intense (music).
+const INTENSE_HP_FRACTION = 0.3;
 
 // Same values the old engine's winCombat used.
 const DEFAULT_DROPS = ['Energy Cell', 'Alien Crystal', 'Data Chip'];
@@ -149,10 +151,13 @@ function assertNoActiveFight() {
     if (deps.state.combat) throw new Error('A fight is already active');
 }
 
+const bossIn = (combat) => combat.enemies.find(e => e.isBoss);
+const bossTemplate = (boss) => deps.data.bosses.find(b => b.name === boss.name);
+
 function sceneFor(combat) {
-    const boss = combat.enemies.find(e => e.isBoss);
+    const boss = bossIn(combat);
     if (boss) {
-        const template = deps.data.bosses.find(b => b.name === boss.name);
+        const template = bossTemplate(boss);
         return { kind: 'boss', id: template.id, label: boss.name, sub: `HP ${boss.hp}/${boss.maxHp}`, emoji: '💀' };
     }
     const [first] = combat.enemies;
@@ -163,6 +168,17 @@ function sceneFor(combat) {
 function calloutState(combat) {
     const record = combat.companion ? deps.companions.getActiveCompanion() : null;
     return { lines: (record && record.callouts) || null, shown: [] };
+}
+
+// A boss's cutscene comes first; the encounter's own intro waits until it ends (at once when already seen).
+function showOpening(combat, intro) {
+    const showIntro = () => {
+        if (intro) deps.ui.showDialogue(intro.speaker, intro.text);
+    };
+    const boss = bossIn(combat);
+    const cutscene = boss && bossTemplate(boss).cutscene;
+    if (cutscene) deps.cutscene.playCutscene(cutscene, { onComplete: showIntro });
+    else showIntro();
 }
 
 function beginFight(definition, { questId = null, ambushed = false } = {}) {
@@ -180,7 +196,8 @@ function beginFight(definition, { questId = null, ambushed = false } = {}) {
     deps.companions.resetCompanionTalkFlags();
     fight.log.push(`Hostiles engaged: ${fight.enemies.map(e => e.name).join(', ')}.`);
     log(fight.log[0]);
-    if (definition.intro) ui.showDialogue(definition.intro.speaker, definition.intro.text);
+    emit(fightMusic(fight));
+    showOpening(fight, definition.intro);
     commit(null, { combat: fight, events });
 }
 
@@ -337,6 +354,29 @@ function applyEventEffects(events, combat) {
     }
 }
 
+// --- Events for other systems (audio) ---------------------------------------
+
+const emit = (name) => deps.eventEmitter.emit(name);
+const fightMusic = (combat) => (bossIn(combat) ? 'bossPhase' : 'combatStart');
+
+const isPlayerAttack = (e) => (e.type === 'hit' || e.type === 'miss') && e.source === 'player';
+const isExplosion = (e) => e.type === 'hit' && Boolean(e.onDeath);
+const isEnemyAttack = (e) => e.type === 'evade'
+    || (e.type === 'hit' && !e.onDeath && e.source !== 'player' && e.source !== 'companion');
+
+// Each is emitted at most once per step, however many targets were hit.
+function emitCombatEvents(events, combat) {
+    if (events.some(isPlayerAttack)) emit('playerAttack');
+    if (events.some(isEnemyAttack)) emit('enemyAttack');
+    if (events.some(isExplosion)) emit('explosion');
+    if (combat.outcome) return;
+    if (events.some(e => e.type === 'wave') && bossIn(combat)) emit('bossPhase');
+    if (!combat.intense && combat.player.hp < combat.player.maxHp * INTENSE_HP_FRACTION) {
+        combat.intense = true;
+        emit('combatIntense');
+    }
+}
+
 function commit(previous, { combat, events }) {
     // Format first: a fail-loud throw here must leave the previous state intact.
     const view = nameView(previous, combat);
@@ -348,6 +388,7 @@ function commit(previous, { combat, events }) {
     combat.log.push(...lines);
     lines.forEach(line => log(line));
     applyEventEffects(events, combat);
+    emitCombatEvents(events, combat);
     if (combat.outcome) {
         applyOutcome(combat);
         return;
@@ -358,7 +399,9 @@ function commit(previous, { combat, events }) {
 
 export function performAction(action) {
     const combat = activeFight();
-    commit(combat, applyPlayerAction(combat, action, buildContext(), deps.rng));
+    const result = applyPlayerAction(combat, action, buildContext(), deps.rng);
+    if (action.id === 'dodge') emit('playerDodge');
+    commit(combat, result);
 }
 
 export function setTarget(uid) {
@@ -382,6 +425,7 @@ export function resumeFromSave() {
     state.gameState = 'combat';
     ui.showScreen('combat');
     ui.setScene(sceneFor(state.combat));
+    emit(state.combat.intense ? 'combatIntense' : fightMusic(state.combat));
     ui.renderCombat(state.combat);
 }
 
@@ -432,6 +476,7 @@ function payDefeated(defeated) {
     const equipment = rollEquipmentDrop(defeated.isBoss);
     if (equipment) addLoot(equipment);
     deps.quests.checkQuestProgress('kill', defeated.name, 1);
+    deps.codex.unlockEnemyEntry(defeated.name);
     const found = [loot, defeated.bonusDrop, equipment].filter(Boolean).join(', ');
     log(`Defeated ${defeated.name}: +${defeated.rewardXp} XP, +${credits} credits, found ${found}.`);
 }
@@ -465,8 +510,12 @@ function recordVictoryStats(defeated) {
     const { state } = deps;
     state.stats = state.stats || {};
     state.stats.enemiesDefeated = (state.stats.enemiesDefeated || 0) + defeated.length;
+    deps.achievements.updateDailyProgress('enemiesDefeated', defeated.length);
     const bosses = defeated.filter(d => d.isBoss).length;
-    if (bosses > 0) state.stats.bossesDefeated = (state.stats.bossesDefeated || 0) + bosses;
+    if (bosses > 0) {
+        state.stats.bossesDefeated = (state.stats.bossesDefeated || 0) + bosses;
+        deps.achievements.updateDailyProgress('bossesDefeated', bosses);
+    }
 }
 
 function victoryMessage(defeated) {
@@ -545,6 +594,7 @@ function applyLoss(combat, settleQuest) {
 
 function applyOutcome(combat) {
     const { type } = combat.outcome;
+    emit('combatEnd'); // first: the quest step below can open the next fight
     const settleQuest = (result) => {
         if (combat.questId) deps.quests.resolveEncounterStep(combat.questId, result, combat.encounterId);
     };

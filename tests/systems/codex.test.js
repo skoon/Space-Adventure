@@ -2,6 +2,7 @@ import {
     initCodex,
     ensureCodexState,
     unlockCodexEntry,
+    unlockEnemyEntry,
     markCodexRead,
     isCodexUnlocked,
     getCodexEntries,
@@ -14,7 +15,7 @@ import {
     renderCodexModal,
     selectCodexEntry
 } from '../../systems/ui/codex-ui.js';
-import { codexEntries, CODEX_CATEGORIES } from '../../data/codex.js';
+import { codexEntries, codexEnemyMap, CODEX_CATEGORIES } from '../../data/codex.js';
 import { locations } from '../../data/locations.js';
 import { enemies, bosses } from '../../data/enemies.js';
 import {
@@ -24,7 +25,6 @@ import {
     bossImages,
     npcImages
 } from '../../data/imagery.js';
-import { initCombat, winCombat } from '../../systems/combat.js';
 import { eventEmitter } from '../../systems/eventEmitter.js';
 import { showDialogue, initDialogueUI } from '../../systems/ui/dialogue-ui.js';
 
@@ -411,107 +411,37 @@ describe('Codex System', () => {
             });
         });
 
-        test('every enemy and boss in data/enemies.js has a matching codex entry, unlocks on winCombat, and resolves an image', () => {
-            const combatState = {
-                ...mockState,
-                character: {
-                    ...mockState.character,
-                    hp: 100,
-                    maxHp: 100,
-                    energy: 50,
-                    maxEnergy: 50,
-                    attack: 10,
-                    defense: 5,
-                    level: 5
-                },
-                playerStatusEffects: [],
-                enemyStatusEffects: [],
-                inventory: [],
-                stats: {},
-                gameState: 'combat',
-                currentLocation: 'terra_prime'
-            };
+        // These enemies have no art yet, so the viewer shows their entry without a picture.
+        const ENEMIES_WITHOUT_ART = [
+            'Void Corsair Reaver', 'Repair Drone', 'Corsair Gunner', 'Corsair Medic',
+            'Federation Patrol Cruiser', 'Void Corsair Bounty Hunter'
+        ];
 
-            initCodex({ state: combatState, ui: { addLog: mockAddLog, showNotification: mockShowNotification } });
-            initCodexUI({ state: combatState });
-            initCombat({
-                state: combatState,
-                data: { enemies, bosses, locations },
-                dom: { combatElements: {} },
-                ui: {
-                    addLog: jest.fn(),
-                    updateCombatLog: jest.fn(),
-                    showScreen: jest.fn(),
-                    updateUI: jest.fn(),
-                    getStatusEffectIcon: jest.fn(() => ''),
-                    showVictoryMessage: jest.fn(),
-                    setScene: jest.fn()
-                },
-                equipment: { getEffectiveStats: jest.fn(() => ({ attack: 10, defense: 5 })) },
-                character: { getCharacterAvatar: jest.fn(() => '🧑'), gainXp: jest.fn() },
-                quests: { checkQuestProgress: jest.fn() },
-                exploration: { simulateExploration: jest.fn() }
-            });
-
-            const expectedEnemyIds = {
-                'Xenobot': 'xenobot',
-                'Plasmavore': 'plasmavore',
-                'Nano Swarm': 'nano_swarm',
-                'Sand Worm': 'sand_worm',
-                'Void Stalker': 'void_stalker',
-                'Derelict Security Drone': 'derelict_security_drone',
-                'Infestation Swarm': 'infestation_swarm',
-                'Mutated Crewmate': 'mutated_crewmate',
-                'Void Corsair Raider': 'void_corsair_raider',
-                'Magma Elemental': 'magma_elemental',
-                'Ashen Hulk': 'ashen_hulk',
-                'Frost parasite': 'frost_parasite',
-                'Cryo Drake': 'cryo_drake',
-                'Eldritch Shade': 'eldritch_shade',
-                'Security Sentinel': 'security_sentinel',
-                'Overlord Xylar': 'overlord_xylar',
-                'The Great Sandworm': 'great_sandworm',
-                'Void Stalker Alpha': 'void_stalker_alpha',
-                'Void Sentinel Alpha': 'void_sentinel_alpha'
-            };
+        test.each([
+            ...enemies.map(enemy => [enemy.name, enemyImages[enemy.name]]),
+            ...bosses.map(boss => [boss.name, bossImages[boss.id]])
+        ])('defeating %s unlocks its own codex entry and shows its art', (name, art) => {
+            const entry = codexEntries.find(e => e.id === codexEnemyMap[name]);
+            expect(entry).toMatchObject({ category: 'enemies' });
 
             showCodexUI();
+            expect(isCodexUnlocked(entry.id)).toBe(false);
+            expect(unlockEnemyEntry(name)).toBe(true);
+            expect(isCodexUnlocked(entry.id)).toBe(true);
 
-            enemies.forEach((enemy) => {
-                const codexId = expectedEnemyIds[enemy.name];
-                expect(codexId).toBeDefined();
-                const entry = codexEntries.find(e => e.id === codexId && e.category === 'enemies');
-                expect(entry).toBeDefined();
+            selectCodexEntry(entry.id);
+            const img = document.getElementById('codexEntryImage');
+            if (ENEMIES_WITHOUT_ART.includes(name)) {
+                expect(img).toBeNull();
+            } else {
+                expect(img.getAttribute('src')).toContain(`assets/images/${art.path}.jpg`);
+            }
+        });
 
-                combatState.character.hp = 100;
-                combatState.playerStatusEffects = [];
-                combatState.enemy = { ...enemy, isBoss: false };
-                winCombat();
-
-                expect(isCodexUnlocked(codexId)).toBe(true);
-                selectCodexEntry(codexId);
-                const img = document.getElementById('codexEntryImage');
-                expect(img).not.toBeNull();
-                expect(img.getAttribute('src')).toContain(`assets/images/${enemyImages[enemy.name].path}.jpg`);
-            });
-
-            bosses.forEach((boss) => {
-                const codexId = expectedEnemyIds[boss.name];
-                expect(codexId).toBeDefined();
-                const entry = codexEntries.find(e => e.id === codexId && e.category === 'enemies');
-                expect(entry).toBeDefined();
-
-                combatState.character.hp = 100;
-                combatState.playerStatusEffects = [];
-                combatState.enemy = { ...boss, isBoss: true };
-                winCombat();
-
-                expect(isCodexUnlocked(codexId)).toBe(true);
-                selectCodexEntry(codexId);
-                const img = document.getElementById('codexEntryImage');
-                expect(img).not.toBeNull();
-                expect(img.getAttribute('src')).toContain(`assets/images/${bossImages[boss.id].path}.jpg`);
-            });
+        test('no two enemies share a codex entry, and an unknown enemy throws', () => {
+            const ids = Object.values(codexEnemyMap);
+            expect(new Set(ids).size).toBe(ids.length);
+            expect(() => unlockEnemyEntry('Nobody')).toThrow(/No codex entry for enemy: Nobody/);
         });
 
         test('newly added character, location, and enemy codex entries unlock and resolve imagery', () => {

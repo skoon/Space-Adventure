@@ -1,6 +1,6 @@
 # Adaptive Audio Engine
 
-Music and sound effects react to combat. Combat logic never calls audio directly. It emits named events on a shared event bus, and the audio manager listens. That keeps `systems/combat.js` free of audio code and lets other systems react to the same events later.
+Music and sound effects react to combat. Combat logic never calls audio directly. It emits named events on a shared event bus, and the audio manager listens. That keeps `systems/combat-controller.js` free of audio code and lets other systems react to the same events later.
 
 ## Files
 
@@ -8,16 +8,16 @@ Music and sound effects react to combat. Combat logic never calls audio directly
 |---|---|
 | [`systems/eventEmitter.js`](../systems/eventEmitter.js) | `EventEmitter` class (`on`, `off`, `emit`) and the shared `eventEmitter` singleton. |
 | [`systems/audio.js`](../systems/audio.js) | `AudioManager`, `initAudio()`, `getAudioManager()`. |
-| [`systems/combat.js`](../systems/combat.js) | Emits the combat events listed below. |
+| [`systems/combat-controller.js`](../systems/combat-controller.js) | Emits the combat events listed below. |
 | [`game.js`](../game.js) | Calls `initAudio()` at the end of `initializeGame()`. |
 | [`assets/audio/`](../assets/audio/) | Music loops and SFX (currently silent placeholders). |
-| [`tests/systems/audio.test.js`](../tests/systems/audio.test.js), [`eventEmitter.test.js`](../tests/systems/eventEmitter.test.js), [`combat.test.js`](../tests/systems/combat.test.js) | Unit tests. |
+| [`tests/systems/audio.test.js`](../tests/systems/audio.test.js), [`eventEmitter.test.js`](../tests/systems/eventEmitter.test.js), [`combat-controller.test.js`](../tests/systems/combat-controller.test.js) | Unit tests. |
 
 ## Flow
 
 ```mermaid
 sequenceDiagram
-  participant C as combat.js
+  participant C as combat-controller.js
   participant E as eventEmitter
   participant A as AudioManager
   C->>E: emit("combatStart")
@@ -30,16 +30,16 @@ sequenceDiagram
 
 ## Event reference
 
-| Event | Emitted from (`combat.js`) | Audio response |
+| Event | Emitted from (`combat-controller.js`) | Audio response |
 |---|---|---|
-| `combatStart` | `encounterEnemy()`, after `gameState = "combat"` | Crossfade to **combat** |
-| `bossPhase` | `encounterBoss()`, after the boss is set up | Crossfade to **boss** |
-| `combatIntense` | `enemyTurn()`, the first time player HP drops below 30% of max in a fight (guarded by `state.combatIntenseTriggered`, reset on each encounter) | Crossfade to **intense** |
-| `combatEnd` | `winCombat()`, and every defeat path (attack, block, dodge, special, enemy turn, vacuum suffocation) | Crossfade to **ambient** |
-| `playerAttack` | `playerAttack()`, after the AP check passes | SFX **laser** |
-| `enemyAttack` | Start of `enemyTurn()` | SFX **hit** |
-| `explosion` | `winCombat()`, when a Magma Elemental dies | SFX **explosion** |
-| `playerDodge` | `playerDodge()` | No listener yet |
+| `combatStart` | `beginFight()`, for a fight without a boss. Also `resumeFromSave()` | Crossfade to **combat** |
+| `bossPhase` | `beginFight()`, for a fight with a boss, or when a later wave brings one. Also `resumeFromSave()` | Crossfade to **boss** |
+| `combatIntense` | The first time player HP is below 30% of max in a fight (guarded by `state.combat.intense`, saved with the fight). Also `resumeFromSave()` | Crossfade to **intense** |
+| `combatEnd` | `applyOutcome()`, on every win and loss, before the quest step can start another fight | Crossfade to **ambient** |
+| `playerAttack` | Any action with which the player hits or misses an enemy, once per action | SFX **laser** |
+| `enemyAttack` | Any step in which an enemy strikes, landed or evaded, once per step | SFX **hit** |
+| `explosion` | An enemy with `onDeath` damage dies (the Magma Elemental) | SFX **explosion** |
+| `playerDodge` | The Dodge action | No listener yet |
 
 Events carry no payload today. `emit(event, ...args)` supports arguments if a listener needs context (for example, the enemy name).
 
@@ -92,7 +92,7 @@ Behavior notes:
 jsdom doesn't implement media playback, so the tests stub `HTMLMediaElement.prototype.play`/`pause`, use Jest fake timers for crossfades, and call `_resetAudioForTesting()` between tests to drop the singleton and its listeners.
 
 ```bash
-npx jest tests/systems/audio.test.js tests/systems/eventEmitter.test.js tests/systems/combat.test.js
+npx jest tests/systems/audio.test.js tests/systems/eventEmitter.test.js tests/systems/combat-controller.test.js
 ```
 
 ## Known gaps

@@ -22,7 +22,9 @@ export const enemies = [
   { name: "Void Stalker", hp: 95, attack: 22, defense: 4, locations: ["nebula_outpost"], drops: ["Alien Alloy", "Data Chip"],
     role: "striker", moves: [
       { id: "shadow_claw", kind: "attack", label: "Shadow Claw", multiplier: 1.0, target: "weakest", weight: 3 },
-      { id: "rending_pounce", kind: "heavy", label: "Rending Pounce", multiplier: 1.7, chargeRounds: 1, target: "player", weight: 1 }
+      { id: "rending_pounce", kind: "heavy", label: "Rending Pounce", multiplier: 1.7, chargeRounds: 1, target: "player", weight: 1 },
+      { id: "void_charge", kind: "attack", label: "Void Charge", multiplier: 1.5, target: "player",
+        once: true, when: { selfHpBelow: 0.5 }, effect: { attackBuff: 8 } }
     ] },
   // Derelict Specific Enemies
   { name: "Derelict Security Drone", hp: 75, attack: 16, defense: 6, locations: ["derelict"], drops: ["Circuit Board", "Scrap Metal"],
@@ -56,7 +58,9 @@ export const enemies = [
     role: "brute", resistances: { Thermal: 0.5, Plasma: 0.5, Cryo: 1.5 },
     moves: [
       { id: "ash_club", kind: "attack", label: "Ash Club", multiplier: 1.0, target: "player", weight: 3 },
-      { id: "cinder_crush", kind: "heavy", label: "Cinder Crush", multiplier: 2.0, chargeRounds: 1, target: "player", weight: 1 }
+      { id: "cinder_crush", kind: "heavy", label: "Cinder Crush", multiplier: 2.0, chargeRounds: 1, target: "player", weight: 1 },
+      { id: "molten_rage", kind: "attack", label: "Molten Rage", multiplier: 1.4, target: "player",
+        once: true, when: { selfHpBelow: 0.5 }, effect: { attackBuff: 6 } }
     ] },
   // Crio-Prime Enemies
   { name: "Frost parasite", hp: 70, attack: 12, defense: 3, locations: ["crio_prime"], drops: ["Nano Stimpack", "Bio-Gel"],
@@ -69,7 +73,8 @@ export const enemies = [
       { id: "claw_swipe", kind: "attack", label: "Claw Swipe", multiplier: 1.0, target: "player", weight: 3 },
       { id: "freezing_bite", kind: "attack", label: "Freezing Bite", multiplier: 1.5, target: "player", weight: 1,
         effect: { applyStatus: { type: "frozen", duration: 1 } } },
-      { id: "glacial_breath", kind: "heavy", label: "Glacial Breath", multiplier: 1.8, chargeRounds: 1, target: "player", weight: 1 }
+      { id: "glacial_breath", kind: "heavy", label: "Glacial Breath", multiplier: 1.8, chargeRounds: 1, target: "player", weight: 1 },
+      { id: "shatter_strike", kind: "attack", label: "Shatter Strike", multiplier: 2.0, target: "player", when: { playerStatus: "frozen" } }
     ] },
   // Additional Derelict / Anomaly Enemies
   { name: "Eldritch Shade", hp: 80, attack: 18, defense: 2, locations: ["derelict"], drops: ["Ancient Shard", "Alien Crystal"],
@@ -124,6 +129,7 @@ export const bosses = [
     id: "boss_terra",
     name: "Overlord Xylar",
     role: "boss",
+    cutscene: "first_boss_xylar",
     locations: ["terra_prime"],
     hp: 200, attack: 20, defense: 5,
     drops: ["Energy Cell", "Alien Crystal"],
