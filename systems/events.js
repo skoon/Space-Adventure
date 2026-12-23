@@ -8,8 +8,7 @@ let state;
 
 // Dependencies
 let addLog, updateUI, showDialog;
-let gainXp, checkQuestProgress;
-let quests;
+let gainXp, checkQuestProgress, getJobBoardQuests, acceptQuest;
 let deps; // Store all deps for access to data
 let ui; // Store full UI object to access showTravelScreen dynamically
 
@@ -31,7 +30,6 @@ const EVENT_TYPES = {
 export function initEvents(dependencies) {
     deps = dependencies; // Store for later use
     state = deps.state;
-    quests = deps.data.quests;
     deps.data.recipes = deps.data.recipes || {}; // Ensure recipes access
     ui = deps.ui; // Capture full UI object
 
@@ -40,7 +38,7 @@ export function initEvents(dependencies) {
     showDialog = deps.ui.showDialog;
 
     gainXp = deps.character.gainXp;
-    checkQuestProgress = deps.quests.checkQuestProgress;
+    ({ checkQuestProgress, getJobBoardQuests, acceptQuest } = deps.quests);
 }
 
 /**
@@ -391,9 +389,7 @@ function triggerNPCEvent() {
     }
 
     // Check for quest NPCs first
-    const availableQuests = Object.values(quests).filter(q =>
-        !state.character.activeQuests[q.id] && !state.character.completedQuests.includes(q.id)
-    );
+    const availableQuests = getJobBoardQuests();
 
     if (availableQuests.length > 0 && Math.random() < 0.7) {
         // 70% chance for a quest giver if quests are available
@@ -406,11 +402,8 @@ function triggerNPCEvent() {
                 {
                     text: "Accept Quest",
                     action: () => {
-                        import('./quests.js').then(m => {
-                            m.acceptQuest(randomQuest.id);
-                            addLog(`You accepted the quest: ${randomQuest.title}`);
-                            updateUI();
-                        });
+                        if (acceptQuest(randomQuest.id)) addLog(`You accepted the quest: ${randomQuest.title}`);
+                        updateUI();
                     }
                 },
                 {
@@ -481,8 +474,7 @@ export function scanForSignals() {
                         {
                             text: "Accept Contract",
                             action: () => {
-                                m.acceptQuest(quest.id);
-                                addLog(`Accepted contract: ${quest.title}`);
+                                if (m.acceptQuest(quest.id)) addLog(`Accepted contract: ${quest.title}`);
                                 updateUI();
                             }
                         },

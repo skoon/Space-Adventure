@@ -282,7 +282,7 @@ describe('game.js wiring', () => {
         randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0.5);
         combatController.startEncounter('ambush_corsairs');
         const root = document.getElementById('combatRoot');
-        const button = (label) => [...root.querySelectorAll('button')].find(b => b.textContent.startsWith(label));
+        const button = (label) => [...root.querySelectorAll('button')].find(b => b.querySelector('.tc-btn-label').textContent === label);
 
         root.querySelectorAll('.tc-enemy')[1].click();
         expect(state.combat.player.targetUid).toBe(state.combat.enemies[1].uid);

@@ -7,7 +7,7 @@
 import { initCombatController, buildContext, startEncounter, startAmbush, startDerelictFight, startRandomEncounter, performAction, setTarget, endTurn, chooseOption, resumeFromSave } from './systems/combat-controller.js';
 import { initCombatUI, renderCombat } from './systems/ui/combat-ui.js';
 import { getStatusIcon } from './systems/ui/status-icons.js';
-import { initQuests, acceptQuest, checkQuestProgress, applyQuestItem, applyQuestFlagWrites, applyReputation, resolveEncounterStep, getPendingEncounter, offerEncounter, getEffectiveAttribute } from './systems/quests.js';
+import { initQuests, acceptQuest, getJobBoardQuests, checkQuestProgress, applyQuestItem, applyQuestFlagWrites, applyReputation, resolveEncounterStep, getPendingEncounter, offerEncounter, getEffectiveAttribute } from './systems/quests.js';
 import { initEquipment, getEffectiveStats, getGearStats, equipItem, unequipItem } from './systems/equipment.js';
 import { initCharacter, createCharacter, gainXp, getCharacterAvatar, useHealItem, restartGame } from './systems/character.js';
 import { initExploration, simulateExploration, travelDeeper } from './systems/exploration.js';
@@ -239,7 +239,7 @@ function initializeGame() {
     ui: { addLog, updateUI, showDialog, showTravelScreen },
     combat: { startRandomEncounter },
     character: { gainXp },
-    quests: { checkQuestProgress }
+    quests: { checkQuestProgress, getJobBoardQuests, acceptQuest }
   });
 
   // Initialize Locations

@@ -49,13 +49,14 @@ export function getRoleQuestId(questId) {
 
 /**
  * Accept a quest
+ * @returns {boolean} whether the quest was accepted
  */
 export function acceptQuest(questId) {
     const mappedQuestId = getRoleQuestId(questId);
-    if (!state.character || state.character.activeQuests[mappedQuestId] || state.character.completedQuests.includes(mappedQuestId)) return;
+    if (!state.character || state.character.activeQuests[mappedQuestId] || state.character.completedQuests.includes(mappedQuestId)) return false;
 
     const quest = quests[mappedQuestId];
-    if (!quest) return;
+    if (!quest) return false;
 
     // Prerequisite checks for main story quests to prevent sequence breaking
     if (quest.isMainStory) {
@@ -65,13 +66,13 @@ export function acceptQuest(questId) {
             const hasStory01 = state.character.completedQuests.some(q => q.startsWith("story_01"));
             if (!hasStory01) {
                 addLog(`[!] Cannot accept ${quest.title} yet: Must complete preceding main story quest.`);
-                return;
+                return false;
             }
         } else if (baseId === "story_act2_fed" || baseId === "story_act2_cor" || baseId === "story_act2_syn") {
             const hasBranch01 = state.character.completedQuests.some(q => q.startsWith("quest_branch_01"));
             if (!hasBranch01) {
                 addLog(`[!] Cannot accept ${quest.title} yet: Must complete preceding main story quest.`);
-                return;
+                return false;
             }
         } else if (baseId === "story_act3") {
             const hasAct2 = state.character.completedQuests.some(q => 
@@ -79,7 +80,7 @@ export function acceptQuest(questId) {
             );
             if (!hasAct2) {
                 addLog(`[!] Cannot accept ${quest.title} yet: Must complete preceding main story quest.`);
-                return;
+                return false;
             }
         }
     }
@@ -92,11 +93,12 @@ export function acceptQuest(questId) {
 
     if (quest.steps && quest.steps.length > 0 && state.character.activeQuests[mappedQuestId].currentStep >= quest.steps.length) {
         completeQuest(mappedQuestId);
-        return;
+        return true;
     }
 
     // If the first step is a choice, trigger it immediately
     triggerChoiceStepIfActive(mappedQuestId);
+    return true;
 }
 
 /**
@@ -1158,6 +1160,9 @@ export function getJobBoardQuests() {
         if (state.character.activeQuests[q.id] || state.character.completedQuests.includes(q.id)) return false;
         if (q.requiredPlanet && q.requiredPlanet !== currentLocation) return false;
         if (q.derelictOnly) return false;
+
+        // Loyalty quests are accepted directly in the Crew Cabin UI
+        if (q.id.startsWith("loyalty_")) return false;
         
         // Only allow the first main story quest (story_01) on the Job Board or scans
         if (q.isMainStory) {

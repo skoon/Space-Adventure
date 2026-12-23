@@ -52,6 +52,8 @@ beforeEach(() => {
 const buttons = () => [...root.querySelectorAll('button')];
 const button = (text) => buttons().find(b => b.textContent.includes(text));
 const cards = () => [...root.querySelectorAll('.tc-enemy')];
+const labelOf = (b) => b.querySelector('.tc-btn-label').textContent;
+const costOf = (b) => b.querySelector('.tc-cost').textContent;
 
 describe('combat ui', () => {
     test('renders one card per living enemy with HP, BRK and intent text; ??? for hidden', () => {
@@ -140,9 +142,9 @@ describe('combat ui', () => {
             getAvailableActions.mockReturnValue([...ACTIONS, { id: 'dodge', label: 'Dodge', icon: '💨', ap: 1, momentum: 0, enabled: true, reason: null }]);
             setLocale('es');
             renderCombat(makeCombat(), context());
-            const labels = buttons().map(b => b.textContent);
-            expect(labels).toEqual(expect.arrayContaining(['Atacar 1', 'Bloquear 1', 'Esquivar 1', 'Objeto']));
-            expect(labels).toContain('Power Strike 2·◆3'); // no translation exists for kit actions
+            expect(buttons().map(labelOf)).toEqual(expect.arrayContaining(['Atacar', 'Bloquear', 'Esquivar', 'Objeto']));
+            expect(costOf(button('Atacar'))).toBe('●');
+            expect(costOf(button('Power Strike'))).toBe('●●◆◆◆'); // no translation exists for kit actions
         });
 
         test('switching language mid-fight relabels the buttons already on screen and keeps their cost', () => {
@@ -150,10 +152,69 @@ describe('combat ui', () => {
             const attack = button('Attack');
             setLocale('es');
             applyLocaleToDOM();
-            expect(attack.textContent).toBe('Atacar 1');
+            expect(attack.textContent).toBe('⚔️Atacar●');
             setLocale('en');
             applyLocaleToDOM();
-            expect(attack.textContent).toBe('Attack 1');
+            expect(attack.textContent).toBe('⚔️Attack●');
+        });
+    });
+
+    describe('button graphics', () => {
+        const look = (b) => [b.dataset.kind, b.querySelector('.tc-icon').textContent];
+        const action = (id, label, icon, over = {}) => ({ id, label, icon, ap: 1, momentum: 0, enabled: true, reason: null, ...over });
+
+        test('every action shows its own icon and is marked with its kind, which sets its color', () => {
+            getAvailableActions.mockReturnValue([...ACTIONS, action('dodge', 'Dodge', '💨'),
+                action('stance:Vanguard', 'Vanguard', '🔄'), action('env:crane', 'Drop the crane', '🌐')]);
+            renderCombat(makeCombat(), context());
+            expect(look(button('Attack'))).toEqual(['attack', '⚔️']);
+            expect(look(button('Block'))).toEqual(['block', '🛡️']);
+            expect(look(button('Dodge'))).toEqual(['dodge', '💨']);
+            expect(look(button('Power Strike'))).toEqual(['special', '💥']);
+            expect(look(button('Vanguard'))).toEqual(['stance', '🔄']);
+            expect(look(button('Drop the crane'))).toEqual(['environment', '🌐']);
+        });
+
+        test('Item, Order and End Turn have icons too, and an open list keeps the color of its button', () => {
+            renderCombat(makeCombat(), context());
+            expect(look(button('Item'))).toEqual(['item', theme.combatItemIcon]);
+            expect(look(button(theme.combatOrder))).toEqual(['order', theme.combatOrderIcon]);
+            expect(look(button(theme.combatEndTurn))).toEqual(['end', theme.combatEndTurnIcon]);
+            expect(button('Item').getAttribute('aria-expanded')).toBe('false');
+            button('Item').click();
+            expect(button('Item').getAttribute('aria-expanded')).toBe('true');
+            expect(root.querySelector('.tc-sublist').dataset.kind).toBe('item');
+            expect(look(button('Medkit'))).toEqual(['item', '💊']);
+        });
+
+        test('the cost uses the AP and Momentum symbols, and is spelled out for screen readers', () => {
+            renderCombat(makeCombat(), context());
+            const cost = button('Power Strike').querySelector('.tc-cost');
+            expect(cost.textContent).toBe('●●◆◆◆');
+            expect(cost.getAttribute('aria-label')).toBe(`2 AP, 3 ${theme.combatMomentum}`);
+            expect(button('Attack').querySelector('.tc-cost').getAttribute('aria-label')).toBe('1 AP');
+            expect(button('Attack').querySelector('.tc-icon').getAttribute('aria-hidden')).toBe('true');
+        });
+
+        test('an action that costs nothing says so', () => {
+            getAvailableActions.mockReturnValue([action('stance:Shadow', 'Shadow', '🔄', { ap: 0 })]);
+            renderCombat(makeCombat(), context());
+            expect(costOf(button('Shadow'))).toBe(theme.combatFree);
+        });
+
+        test('each choice in a surrender or an offer has its own icon and kind', () => {
+            const choices = () => [...root.querySelectorAll('.tc-choice-option')].map(look);
+            renderCombat(makeCombat({ pendingChoice: { kind: 'surrender', enemyUid: 'e1', options: SURRENDER_OPTIONS } }), context());
+            expect(choices()).toEqual([['spare', theme.combatChoiceSpareIcon], ['execute', theme.combatChoiceExecuteIcon],
+                ['interrogate', theme.combatChoiceInterrogateIcon]]);
+            renderCombat(makeCombat({ pendingChoice: { kind: 'offer', text: 'Deal?', options: OFFER_OPTIONS } }), context());
+            expect(choices()).toEqual([['accept', theme.combatChoiceAcceptIcon], ['decline', theme.combatChoiceDeclineIcon]]);
+        });
+
+        test('the theme names every icon and word the buttons use', () => {
+            const keys = ['combatFree', 'combatAp', 'combatItemIcon', 'combatOrderIcon', 'combatEndTurnIcon', 'combatChoiceSpareIcon',
+                'combatChoiceExecuteIcon', 'combatChoiceInterrogateIcon', 'combatChoiceAcceptIcon', 'combatChoiceDeclineIcon'];
+            expect(keys.filter(key => typeof theme[key] !== 'string' || theme[key].trim() === '')).toEqual([]);
         });
     });
 
@@ -221,7 +282,7 @@ describe('combat ui', () => {
 
     test('choice buttons are labelled with the combatChoice theme token for each option', () => {
         initCombatUI({ root, getStatusIcon: jest.fn(), tToken: key => `T:${key}`, localize, ...handlers });
-        const labels = () => [...root.querySelectorAll('.tc-choice-option')].map(b => b.textContent);
+        const labels = () => [...root.querySelectorAll('.tc-choice-option')].map(labelOf);
         renderCombat(makeCombat({ pendingChoice: { kind: 'surrender', enemyUid: 'e1', options: SURRENDER_OPTIONS } }), context());
         expect(labels()).toEqual(['T:combatChoiceSpare', 'T:combatChoiceExecute', 'T:combatChoiceInterrogate']);
         renderCombat(makeCombat({ pendingChoice: { kind: 'offer', text: 'Deal?', options: OFFER_OPTIONS } }), context());

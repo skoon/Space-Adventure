@@ -8,6 +8,9 @@ const ITEM_PREFIX = 'item:';
 const ORDER_PREFIX = 'order:';
 const GROUP_ITEMS = 'items';
 const GROUP_ORDERS = 'orders';
+// A button's kind sets its color (see [data-kind] in style.css).
+const BASIC_ACTIONS = ['attack', 'block', 'dodge'];
+const KIND_BY_PREFIX = { 'stance:': 'stance', [ITEM_PREFIX]: 'item', [ORDER_PREFIX]: 'order', 'env:': 'environment' };
 const ITEM_LABEL_KEY = 'combat_item';
 // Actions with a translation in data/locales.js; the others show the engine's label.
 const ACTION_LABEL_KEYS = { attack: 'combat_attack', block: 'combat_block', dodge: 'combat_dodge' };
@@ -103,8 +106,36 @@ function playerPanel(combat) {
     return panel;
 }
 
-function costText(action) {
-    return action.momentum ? `${action.ap}·◆${action.momentum}` : `${action.ap}`;
+function kindOf(id) {
+    if (BASIC_ACTIONS.includes(id)) return id;
+    const prefix = Object.keys(KIND_BY_PREFIX).find(p => id.startsWith(p));
+    return prefix ? KIND_BY_PREFIX[prefix] : 'special';
+}
+
+// The cost in the same symbols as the player's AP and Momentum.
+function costPips({ ap, momentum }) {
+    if (!ap && !momentum) return el('span', 'tc-cost', ui.tToken('combatFree'));
+    const pips = el('span', 'tc-cost', '●'.repeat(ap) + '◆'.repeat(momentum));
+    pips.setAttribute('role', 'img');
+    pips.setAttribute('aria-label', [ap && `${ap} ${ui.tToken('combatAp')}`, momentum && `${momentum} ${ui.tToken('combatMomentum')}`]
+        .filter(Boolean).join(', '));
+    return pips;
+}
+
+// Every combat button: an icon plate, the label and, for actions, the cost.
+function iconButton(className, { kind, icon, label, cost }, onClick) {
+    const button = el('button', className);
+    button.type = 'button';
+    button.dataset.kind = kind;
+    const plate = el('span', 'tc-icon', icon);
+    plate.setAttribute('aria-hidden', 'true');
+    label.classList.add('tc-btn-label');
+    const text = el('span', 'tc-btn-text');
+    text.append(label);
+    if (cost) text.append(cost);
+    button.append(plate, text);
+    button.addEventListener('click', onClick);
+    return button;
 }
 
 // data-i18n lets a language change relabel the text while it is on screen.
@@ -115,26 +146,22 @@ function localizedLabel(key) {
 }
 
 function actionButton(action, locked, onClick) {
-    const button = el('button', 'tc-action');
     const labelKey = ACTION_LABEL_KEYS[action.id];
-    button.append(labelKey ? localizedLabel(labelKey) : action.label, ` ${costText(action)}`);
-    button.type = 'button';
+    const label = labelKey ? localizedLabel(labelKey) : el('span', null, action.label);
+    const button = iconButton('tc-action', { kind: kindOf(action.id), icon: action.icon, label, cost: costPips(action) }, onClick);
     button.disabled = locked || !action.enabled;
     if (!action.enabled && action.reason) button.title = action.reason;
-    button.addEventListener('click', onClick);
     return button;
 }
 
-function groupToggle(name, label, locked) {
-    const button = el('button', 'tc-action tc-group');
-    button.append(label);
-    button.type = 'button';
-    button.disabled = locked;
-    if (openGroup === name) button.classList.add('tc-open');
-    button.addEventListener('click', () => {
+function groupToggle(name, look, locked) {
+    const button = iconButton('tc-action tc-group', look, () => {
         openGroup = openGroup === name ? null : name;
         rerender();
     });
+    button.disabled = locked;
+    button.setAttribute('aria-expanded', String(openGroup === name));
+    if (openGroup === name) button.classList.add('tc-open');
     return button;
 }
 
@@ -148,13 +175,18 @@ function actionBar(combat, actions, locked) {
         ui.onAction(action.id);
     };
     plain.forEach(action => section.append(actionButton(action, locked, choose(action))));
-    if (items.length) section.append(groupToggle(GROUP_ITEMS, localizedLabel(ITEM_LABEL_KEY), locked));
+    if (items.length) {
+        const look = { kind: 'item', icon: ui.tToken('combatItemIcon'), label: localizedLabel(ITEM_LABEL_KEY) };
+        section.append(groupToggle(GROUP_ITEMS, look, locked));
+    }
     if (orders.length) {
-        section.append(groupToggle(GROUP_ORDERS, `${ui.tToken('combatOrder')} ${combat.companion.name}`, locked));
+        const label = el('span', null, `${ui.tToken('combatOrder')} ${combat.companion.name}`);
+        section.append(groupToggle(GROUP_ORDERS, { kind: 'order', icon: ui.tToken('combatOrderIcon'), label }, locked));
     }
     const listed = { [GROUP_ITEMS]: items, [GROUP_ORDERS]: orders }[openGroup];
-    if (listed) {
+    if (listed && listed.length) {
         const list = el('div', 'tc-sublist');
+        list.dataset.kind = kindOf(listed[0].id);
         listed.forEach(action => list.append(actionButton(action, locked, choose(action))));
         section.append(list);
     }
@@ -162,10 +194,9 @@ function actionBar(combat, actions, locked) {
 }
 
 function endTurnButton(combat) {
-    const button = el('button', 'tc-end-turn', ui.tToken('combatEndTurn'));
-    button.type = 'button';
+    const look = { kind: 'end', icon: ui.tToken('combatEndTurnIcon'), label: el('span', null, ui.tToken('combatEndTurn')) };
+    const button = iconButton('tc-end-turn', look, () => ui.onEndTurn());
     button.disabled = combat.phase !== 'player' || Boolean(combat.pendingChoice) || Boolean(combat.outcome);
-    button.addEventListener('click', () => ui.onEndTurn());
     return button;
 }
 
@@ -180,10 +211,9 @@ function choicePanel(combat) {
         if (surrendered) panel.append(el('p', 'tc-choice-text', surrendered.name));
     }
     choice.options.forEach(id => {
-        const button = el('button', 'tc-choice-option', ui.tToken(`combatChoice${capitalize(id)}`));
-        button.type = 'button';
-        button.addEventListener('click', () => ui.onChoice(id));
-        panel.append(button);
+        const key = `combatChoice${capitalize(id)}`;
+        const look = { kind: id, icon: ui.tToken(`${key}Icon`), label: el('span', null, ui.tToken(key)) };
+        panel.append(iconButton('tc-choice-option', look, () => ui.onChoice(id)));
     });
     return panel;
 }

@@ -16,12 +16,8 @@
 
 ## 🐞 Bug Backlog
 
-- [ ] **Combat buttons lost their color** (reported 2026-12-23) - The action buttons on the new combat screen are plain dark boxes. Give them a design pass: color by kind (attack, defense, class special, stance, item, companion, End Turn) and add graphics.
-  - Where: `actionButton` and `groupToggle` in `systems/ui/combat-ui.js`, `.tc-controls` in `assets/css/responsive.css`. The old colors were in the markup that the new screen replaced.
-  - Head start: every action in `data/class-kits.js` already has an `icon`, and the engine passes it along, but the screen never draws it.
-- [ ] **Quest offered too early, then missing from the quest log** (reported 2026-12-23) - A random "NPC Encounter" can offer any quest in the game, including Act II and III. Accepting one logs "You accepted the quest", but it never appears in the quest log.
-  - Cause: `systems/events.js` ("Check for quest NPCs first") only leaves out active and completed quests. It skips the class, planet, faction, flag and main-story checks that the job board makes in `systems/quests.js`. `acceptQuest` then rightly refuses the quest, but the event logs success anyway.
-  - Fix: offer only quests the job board would allow, and log success only if the quest was accepted.
+- [x] **Combat buttons lost their color** (reported and fixed 2026-12-23) - Every combat button has a color by kind, an icon plate, and its cost drawn with the same ● AP and ◆ Momentum symbols as the player panel. Colors: `[data-kind]` in `style.css`. Icons: `data/class-kits.js`, `data/theme.js` and `systems/combat/actions.js`.
+- [x] **Quest offered too early, then missing from the quest log** (reported and fixed 2026-12-23) - Random quest givers now offer only what the job board would, and "accepted" is logged only when the quest really was (`acceptQuest` returns true or false). The job board no longer lists companion loyalty quests; those start in the Crew Cabin.
 
 ## 🎮 Combat Enhancements
 

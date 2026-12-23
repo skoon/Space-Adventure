@@ -1817,20 +1817,69 @@ button {
 .tc-ap, .tc-momentum { letter-spacing: 0.1em; }
 .tc-statuses { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 1.25rem; }
 .tc-intent { margin-top: 0.25rem; font-style: italic; }
-.tc-controls { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--tc-gap); }
-.tc-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; flex: 1; }
-.tc-sublist { display: flex; flex-basis: 100%; flex-wrap: wrap; gap: 0.5rem; }
+.tc-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+.tc-actions, .tc-sublist { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; }
+.tc-sublist { grid-column: 1 / -1; padding: 0.5rem; border: 1px solid var(--tc-fill); border-radius: 0.25rem; }
+
+/* Button colors by kind. White text on every fill is at least 4.5:1. */
+.tc-screen [data-kind] { --tc-fill: #475569; --tc-ink: #fff; }
+.tc-screen :is([data-kind="attack"], [data-kind="execute"]) { --tc-fill: #dc2626; }
+.tc-screen [data-kind="block"] { --tc-fill: #2563eb; }
+.tc-screen :is([data-kind="dodge"], [data-kind="spare"], [data-kind="accept"]) { --tc-fill: #15803d; }
+.tc-screen [data-kind="special"] { --tc-fill: #9333ea; }
+.tc-screen :is([data-kind="item"], [data-kind="interrogate"]) { --tc-fill: #a16207; }
+.tc-screen [data-kind="order"] { --tc-fill: #0f766e; }
+.tc-screen [data-kind="environment"] { --tc-fill: #c2410c; }
+.tc-screen [data-kind="end"] { --tc-fill: #cbd5e1; --tc-ink: #0f172a; }
+
 .tc-action, .tc-end-turn, .tc-choice-option {
-  background: var(--tc-card);
-  color: var(--tc-text);
-  border: 1px solid var(--tc-border);
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  min-height: 2.75rem;
+  padding: 0;
+  overflow: hidden;
+  background: var(--tc-fill);
+  color: var(--tc-ink);
+  border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 0.25rem;
-  padding: 0.4rem 0.75rem;
+  line-height: 1.1;
+  text-align: left;
   cursor: pointer;
 }
-.tc-action.tc-open { border-color: var(--tc-accent); }
-.tc-end-turn { border-color: var(--tc-target); }
-.tc-action:disabled, .tc-end-turn:disabled, .tc-choice-option:disabled { opacity: 0.45; cursor: not-allowed; }
+.tc-icon {
+  display: grid;
+  place-items: center;
+  padding-right: 0.4rem;
+  background: rgb(0 0 0 / 0.3);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6rem) 100%, 0 100%);
+  font-size: 1.25rem;
+}
+.tc-btn-text { display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; padding: 0.3rem 0.5rem 0.3rem 0.35rem; }
+.tc-btn-label { font-weight: 600; }
+.tc-end-turn { max-height: 6.5rem; }
+.tc-cost { font-size: 0.75rem; letter-spacing: 0.12em; }
+.tc-action:hover:enabled, .tc-end-turn:hover:enabled, .tc-choice-option:hover:enabled { filter: brightness(1.15); }
+.tc-action:active:enabled, .tc-end-turn:active:enabled, .tc-choice-option:active:enabled { transform: translateY(1px); }
+.tc-action:focus-visible, .tc-end-turn:focus-visible, .tc-choice-option:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.tc-action.tc-open { border-color: #fff; }
+.tc-action:disabled, .tc-end-turn:disabled, .tc-choice-option:disabled {
+  background: var(--tc-card);
+  color: var(--tc-muted);
+  border-color: var(--tc-border);
+  cursor: not-allowed;
+}
+:disabled > .tc-icon { filter: grayscale(1); opacity: 0.5; }
+
+/* On a phone the actions run three across and End Turn keeps the bottom right corner. */
+@media (max-width: 768px) {
+  .tc-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+  .tc-actions { display: contents; }
+  .tc-sublist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+  .tc-end-turn { grid-column: span 2 / -1; }
+  .tc-action, .tc-end-turn { grid-template-columns: 2rem minmax(0, 1fr); font-size: 0.8rem; }
+  .tc-action .tc-icon, .tc-end-turn .tc-icon { font-size: 1rem; padding-right: 0.3rem; }
+  .tc-btn-text { padding: 0.25rem 0.25rem 0.25rem 0.15rem; }
+}
 .tc-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border-color: var(--tc-accent); }
 .tc-choice-text { flex-basis: 100%; margin: 0; }
 .tc-log { list-style: none; margin: 0; padding: 0.5rem; background: var(--tc-card); border-radius: 0.5rem; font-size: 0.85rem; }
