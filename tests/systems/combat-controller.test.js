@@ -880,6 +880,13 @@ describe('buildContext', () => {
         expect(ctx.specs).toEqual(['spec_x']);
     });
 
+    test('defense from skills, specializations, crew directives and mods counts in a fight', () => {
+        setup();
+        const plain = buildContext().player.defense;
+        setup({ passives: { defense: 10 } });
+        expect(buildContext().player.defense).toBe(plain + 10);
+    });
+
     test('without the cyber gear and skills the plain values apply; evasion is capped at 35%', () => {
         setup({ passives: { dodgeChance: 0.5 } });
         const ctx = buildContext();

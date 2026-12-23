@@ -1,5 +1,16 @@
 /** @jest-environment node */
-import { runBalance, ROLES, POLICIES, GROUPS } from '../../tools/combat-balance-lib.js';
+import { runBalance, buildContext, ROLES, POLICIES, GROUPS } from '../../tools/combat-balance-lib.js';
+
+describe('the test player', () => {
+    // Level 3 means two level-ups: +5 HP and 5 stat points each (gainXp), spent 4 attack, 3 defense, 3 health (+5 HP each).
+    test.each([
+        ['Warrior', { maxHp: 145, attack: 16, defense: 11 }],
+        ['Rogue', { maxHp: 115, attack: 19, defense: 8 }],
+        ['Scientist', { maxHp: 125, attack: 14, defense: 13 }]
+    ])('%s has spent the stat points from levelling up', (role, stats) => {
+        expect(buildContext(role).player).toMatchObject({ ...stats, hp: stats.maxHp });
+    });
+});
 
 describe('runBalance', () => {
     const rows = runBalance({ fights: 5, seed: 1 });

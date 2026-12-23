@@ -2,7 +2,8 @@ export const enemies = [
   { name: "Xenobot", hp: 65, attack: 12, defense: 4, locations: ["terra_prime", "nebula_outpost"], drops: ["Scrap Metal", "Energy Cell"],
     role: "striker", moves: [
       { id: "pulse_shot", kind: "attack", label: "Pulse Shot", multiplier: 1.0, target: "weakest", weight: 3 },
-      { id: "servo_burst", kind: "multi", label: "Servo Burst", hits: 2, multiplier: 0.6, target: "player", weight: 2 }
+      { id: "servo_burst", kind: "multi", label: "Servo Burst", hits: 2, multiplier: 0.6, target: "player", weight: 2 },
+      { id: "overcharge_beam", kind: "heavy", label: "Overcharge Beam", multiplier: 2.2, chargeRounds: 1, target: "player", weight: 2 } // DRAFT name
     ] },
   { name: "Plasmavore", hp: 55, attack: 14, defense: 3, locations: ["terra_prime", "xylo_delta"], drops: ["Alien Crystal"],
     role: "striker", moves: [
@@ -92,7 +93,8 @@ export const enemies = [
   { name: "Void Corsair Reaver", hp: 60, attack: 14, defense: 4, locations: [], drops: ["Scrap Metal", "Energy Cell"],
     role: "striker", surrender: true, moves: [
       { id: "cutlass_slash", kind: "attack", label: "Cutlass Slash", multiplier: 1.0, target: "player", weight: 3 },
-      { id: "reckless_lunge", kind: "attack", label: "Reckless Lunge", multiplier: 1.4, target: "weakest", weight: 1 }
+      { id: "reckless_lunge", kind: "attack", label: "Reckless Lunge", multiplier: 1.4, target: "weakest", weight: 1 },
+      { id: "boarding_rush", kind: "heavy", label: "Boarding Rush", multiplier: 2.2, chargeRounds: 1, target: "player", weight: 2 } // DRAFT name
     ] },
   // Tactical-combat group enemies: locations [] keeps them out of the old engine's random pool
   { name: "Repair Drone", hp: 40, attack: 8, defense: 3, locations: [], drops: ["Circuit Board", "Scrap Metal"],

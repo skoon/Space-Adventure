@@ -70,7 +70,9 @@ function enemyCard(enemy, combat, context) {
     if (combat.player.targetUid === enemy.uid) card.classList.add('tc-target');
     if (enemy.isBoss) card.classList.add('tc-boss');
     card.addEventListener('click', () => ui.onTarget(enemy.uid));
-    card.append(el('div', 'tc-name', enemy.name));
+    const name = el('div', 'tc-name', enemy.name);
+    if (enemy.isLeader) name.append(' ', el('span', 'tc-leader', ui.tToken('combatLeader')));
+    card.append(name);
     card.append(bar('tc-hp', enemy.hp, enemy.maxHp), el('div', 'tc-numbers', `HP ${enemy.hp}/${enemy.maxHp}`));
     card.append(bar('tc-brk', enemy.breakCurrent, enemy.breakMax), el('div', 'tc-numbers', `BRK ${enemy.breakCurrent}/${enemy.breakMax}`));
     card.append(statusRow(enemy));

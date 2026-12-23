@@ -48,6 +48,7 @@ function combatFields(template, stats, isBoss) {
         surrenderOffered: false,
         drops: template.drops ?? [],
         isBoss,
+        isLeader: false,
         defeated: false,
         surrendered: false
     };
@@ -84,11 +85,11 @@ export function scaleBoss(template, context, rng) {
     return { ...boss, rewardXp: rewardXpOf(boss) };
 }
 
-function rescale(enemy, factor) {
+function rescale(enemy, factor, attackFactor = factor) {
     const hp = Math.floor(enemy.hp * factor);
     const breakMax = Math.floor(hp * (enemy.isBoss ? 0.6 : 0.5));
     const rescaled = {
-        ...enemy, hp, maxHp: hp, attack: Math.floor(enemy.attack * factor), breakMax, breakCurrent: breakMax
+        ...enemy, hp, maxHp: hp, attack: Math.floor(enemy.attack * attackFactor), breakMax, breakCurrent: breakMax
     };
     return { ...rescaled, rewardXp: rewardXpOf(rescaled) };
 }
@@ -104,12 +105,28 @@ function applyGroupBudget(enemies) {
     return enemies;
 }
 
-export function buildWave(names, context, rng, firstUid = 1) {
+// One strong enemy and weaker followers. XP is still what the wave pays without a leader, so levelling pace stays put.
+function applyLeader(scaled, budgeted, leader) {
+    return scaled.map((e, i) => {
+        const isLeader = i === leader.enemy;
+        const unit = isLeader ? rescale(e, leader.hp, leader.attack) : rescale(e, BOSS_ADD_SCALE);
+        return { ...unit, isLeader, rewardXp: budgeted[i].rewardXp };
+    });
+}
+
+/** The leader to build wave `waveIndex` with, or null. Fights saved before leaders existed have none. */
+export function leaderOfWave(leader, waveIndex) {
+    return leader && leader.wave === waveIndex ? leader : null;
+}
+
+export function buildWave(names, context, rng, firstUid = 1, leader = null) {
     const scaled = names.map(name => {
         const template = findTemplate(name, context);
         return isBossName(name, context) ? scaleBoss(template, context, rng) : scaleEnemy(template, context, rng);
     });
-    return applyGroupBudget(scaled).map((e, i) => ({ ...e, uid: `e${firstUid + i}` }));
+    const budgeted = applyGroupBudget(scaled);
+    const wave = leader ? applyLeader(scaled, budgeted, leader) : budgeted;
+    return wave.map((e, i) => ({ ...e, uid: `e${firstUid + i}` }));
 }
 
 function validateDef(def) {
@@ -119,6 +136,19 @@ function validateDef(def) {
     const waves = hasWaves ? def.waves : [def.enemies];
     if (waves.length === 0 || waves.some(w => w.length === 0)) throw new Error('Encounter definition has an empty wave');
     return waves;
+}
+
+const isMultiplier = (value) => Number.isFinite(value) && value > 0;
+
+function leaderFrom(def, waves) {
+    if (!def.leader) return null;
+    const leader = { wave: 0, enemy: 0, ...def.leader };
+    const wave = waves[leader.wave];
+    if (!wave || !wave[leader.enemy]) throw new Error(`Encounter leader names no enemy: ${JSON.stringify(leader)}`);
+    if (!isMultiplier(leader.hp) || !isMultiplier(leader.attack)) {
+        throw new Error(`Encounter leader needs hp and attack multipliers above 0: ${JSON.stringify(leader)}`);
+    }
+    return leader;
 }
 
 function createPlayer(context, enemies, rng) {
@@ -135,13 +165,14 @@ function createPlayer(context, enemies, rng) {
 
 export function createCombatState(encounterDef, context, rng) {
     const waves = validateDef(encounterDef);
-    const wave = buildWave(waves[0], context, rng);
+    const leader = leaderFrom(encounterDef, waves);
+    const wave = buildWave(waves[0], context, rng, 1, leaderOfWave(leader, 0));
     const player = createPlayer(context, wave, rng);
     let combat = {
         encounterId: encounterDef.id ?? null,
         round: 1,
         phase: encounterDef.ambushed ? 'enemy' : 'player',
-        waves, waveIndex: 0,
+        waves, waveIndex: 0, leader,
         ambushed: Boolean(encounterDef.ambushed),
         faction: encounterDef.faction ?? null,
         player,

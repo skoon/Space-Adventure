@@ -2563,7 +2563,7 @@ const questEntries = {
         "type": "encounter",
         "encounter": "act2_fed_raiders_warrior",
         "rewards": {
-          "xp": 50
+          "xp": 120
         },
         "dialog": {
           "title": "Smuggler Patrol Complete",

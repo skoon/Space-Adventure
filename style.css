@@ -1799,6 +1799,16 @@ button {
 .tc-enemy.tc-boss { border-color: var(--tc-accent); }
 .tc-companion.tc-downed { opacity: 0.5; filter: grayscale(1); }
 .tc-name { font-weight: bold; }
+.tc-leader {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--tc-brk);
+  color: var(--tc-bg);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
 .tc-bar { height: 0.5rem; background: var(--tc-bg); border-radius: 0.25rem; overflow: hidden; margin-top: 0.25rem; }
 .tc-bar-fill { height: 100%; }
 .tc-hp .tc-bar-fill { background: var(--tc-hp); }

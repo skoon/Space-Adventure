@@ -145,6 +145,54 @@ describe('buildWave', () => {
     });
 });
 
+describe('leaders', () => {
+    const LEADER = { wave: 0, enemy: 1, hp: 2, attack: 1.5 };
+
+    test('the leader takes its own multipliers and skips the group cut; the others drop to 0.6', () => {
+        const [add, leader] = buildWave(['Grunt', 'Grunt'], mkCtx(), HALF, 1, LEADER);
+        expect(leader).toMatchObject({
+            uid: 'e2', isLeader: true, hp: 200, maxHp: 200, attack: 30, defense: 5, breakMax: 100, breakCurrent: 100
+        });
+        expect(add).toMatchObject({ uid: 'e1', isLeader: false, hp: 60, maxHp: 60, attack: 12, breakMax: 30 });
+    });
+
+    test('in a boss fight only the boss is multiplied, and it keeps the boss break gauge', () => {
+        const [boss, add] = buildWave(['Tyrant', 'Grunt'], mkCtx(), HALF, 1, { ...LEADER, enemy: 0, hp: 1 });
+        expect(boss).toMatchObject({ isLeader: true, isBoss: true, hp: 200, attack: 45, breakMax: 120 });
+        expect(add).toMatchObject({ isLeader: false, hp: 60, attack: 12 });
+    });
+
+    test.each([
+        ['a group', ['Grunt', 'Medic', 'Grunt']], ['a boss fight', ['Tyrant', 'Grunt']], ['a lone enemy', ['Grunt', 'Grunt'].slice(1)]
+    ])('XP is what the same enemies pay without a leader: %s', (_, names) => {
+        const xp = wave => wave.map(e => e.rewardXp);
+        const leader = { ...LEADER, enemy: 0 };
+        expect(xp(buildWave(names, mkCtx(), HALF, 1, leader))).toEqual(xp(buildWave(names, mkCtx(), HALF)));
+    });
+
+    test('createCombatState applies a first-wave leader; wave and enemy default to 0', () => {
+        const c = createCombatState({ title: 'T', enemies: ['Grunt', 'Grunt'], leader: { hp: 2, attack: 1.5 } }, mkCtx(), HALF);
+        expect(c.leader).toEqual({ wave: 0, enemy: 0, hp: 2, attack: 1.5 });
+        expect(c.enemies.map(e => e.isLeader)).toEqual([true, false]);
+    });
+
+    test('a leader in a later wave leaves the first wave alone', () => {
+        const waves = [['Grunt', 'Grunt'], ['Grunt', 'Grunt']];
+        const plain = createCombatState({ title: 'T', waves }, mkCtx(), HALF);
+        const led = createCombatState({ title: 'T', waves, leader: { ...LEADER, wave: 1 } }, mkCtx(), HALF);
+        expect(led.enemies).toEqual(plain.enemies);
+        expect(plain.leader).toBeNull();
+    });
+
+    test.each([
+        ['wave out of range', { wave: 1 }], ['enemy out of range', { enemy: 2 }], ['negative enemy', { enemy: -1 }],
+        ['zero hp', { hp: 0 }], ['missing hp', { hp: undefined }], ['negative attack', { attack: -1 }], ['attack not a number', { attack: '2' }]
+    ])('a bad leader throws: %s', (_, bad) => {
+        const make = () => createCombatState({ title: 'T', enemies: ['Grunt', 'Grunt'], leader: { ...LEADER, ...bad } }, mkCtx(), HALF);
+        expect(make).toThrow(/leader/i);
+    });
+});
+
 describe('createCombatState', () => {
     const def = { id: 'enc1', title: 'T', enemies: ['Grunt', 'Medic'] };
 

@@ -16,13 +16,17 @@ export const GROUPS = {
 export const MAX_ROUNDS = 30;
 const READ_DAMAGE_FRACTION = 0.2;
 const TEST_LEVEL = 3;
-const LEVEL_UP_BONUS = 10; // two level-ups at +5 HP and +5 energy each (gainXp)
+const LEVEL_UPS = TEST_LEVEL - 1;
+const LEVEL_UP_HP = 5 * LEVEL_UPS; // +5 HP per level-up (gainXp)
+// The 5 stat points per level-up, spent evenly enough to stand in for an ordinary player: 2 attack, 1.5 defense and
+// 1.5 health (+5 HP a point). Without them the test player loses fights that a real one wins.
+const SPENT_POINTS = { attack: 2 * LEVEL_UPS, defense: 1.5 * LEVEL_UPS, hp: 1.5 * 5 * LEVEL_UPS };
 const VANCE_ABILITY_VALUE = 5; // "+5 DEF" per data/companions.js
 const MAX_STEPS_PER_FIGHT = 500;
 const MAX_ACTIONS_PER_TURN = 20; // spin guard: a policy that never ends its turn is cut off
 
 // Base stats copied from systems/character.js (role stats at creation).
-const ROLE_STATS = {
+export const ROLE_STATS = {
     Warrior: { hp: 120, attack: 12, defense: 8, strength: 12, agility: 8, intelligence: 6, charisma: 8 },
     Rogue: { hp: 90, attack: 15, defense: 5, strength: 8, agility: 12, intelligence: 8, charisma: 8 },
     Scientist: { hp: 100, attack: 10, defense: 10, strength: 6, agility: 8, intelligence: 12, charisma: 10 }
@@ -30,7 +34,7 @@ const ROLE_STATS = {
 
 // --- Seeded randomness (mulberry32, copied from tests/helpers/rng.js) --------
 
-function mulberry32(seed) {
+export function mulberry32(seed) {
     let a = seed >>> 0;
     return () => {
         a = (a + 0x6D2B79F5) >>> 0;
@@ -42,7 +46,7 @@ function mulberry32(seed) {
 }
 
 // FNV-1a over the parts, so every fight has its own independent stream.
-function hashSeed(...parts) {
+export function hashSeed(...parts) {
     let h = 0x811C9DC5;
     for (const ch of parts.join('|')) {
         h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
@@ -52,17 +56,17 @@ function hashSeed(...parts) {
 
 // --- Context -----------------------------------------------------------------
 
-function buildContext(role) {
+export function buildContext(role) {
     const stats = ROLE_STATS[role];
     if (!stats) throw new Error(`Unknown role: ${role}`);
-    const maxHp = stats.hp + LEVEL_UP_BONUS;
+    const maxHp = stats.hp + LEVEL_UP_HP + SPENT_POINTS.hp;
     return {
         role, level: TEST_LEVEL,
         attributes: {
             strength: stats.strength, agility: stats.agility, intelligence: stats.intelligence, charisma: stats.charisma
         },
         player: {
-            hp: maxHp, maxHp, attack: stats.attack, defense: stats.defense, maxAp: 3,
+            hp: maxHp, maxHp, attack: stats.attack + SPENT_POINTS.attack, defense: stats.defense + SPENT_POINTS.defense, maxAp: 3,
             critChance: 0, critMultiplierBonus: 0, evasion: 0, damageReduction: 0, damageType: 'Physical'
         },
         passives: {}, skills: [], specs: [],
@@ -77,7 +81,7 @@ function buildContext(role) {
 
 // --- Policies ----------------------------------------------------------------
 
-const enabledActions = (combat, context) => getAvailableActions(combat, context).filter(a => a.enabled);
+export const enabledActions = (combat, context) => getAvailableActions(combat, context).filter(a => a.enabled);
 const find = (actions, id) => actions.find(a => a.id === id);
 
 const targetOf = (combat) => combat.enemies.find(e => e.uid === combat.player.targetUid);
@@ -95,7 +99,7 @@ function bestSpecial(actions, role, combat) {
 
 const specialOrAttack = (actions, role, combat) => bestSpecial(actions, role, combat) || find(actions, 'attack') || null;
 
-function incomingHits(combat, context) {
+export function incomingHits(combat, context) {
     return combat.enemies
         .filter(e => !e.defeated && !e.surrendered)
         .map(e => ({ enemy: e, intent: visibleIntent(e, combat, context) }))
@@ -141,7 +145,7 @@ export const POLICIES = Object.fromEntries(Object.keys(POLICY_FUNCTIONS).map(nam
 
 // --- Fight loop --------------------------------------------------------------
 
-function settleChoice(combat, context, rng) {
+export function settleChoice(combat, context, rng) {
     let current = combat;
     while (current.pendingChoice && !current.outcome) {
         const choice = current.pendingChoice.kind === 'surrender' ? 'spare' : 'decline';

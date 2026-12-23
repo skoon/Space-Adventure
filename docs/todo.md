@@ -14,6 +14,15 @@
 - [x] **Cybernetic Augmentation Synergies** - Pairs of cybernetic implants unlock active synergies: Target Lock (Head+Arms: Crit stacking in Berserker stance), Nanite Shielding (Torso+Nervous: Lyra heals grant DEF boost), Cybernetic Overcharge (Head+Torso: Reduces ability energy costs by 10), and Neural Overdrive (Arms+Nervous: 20% chance to refund 1 AP on ability use).
 
 
+## 🐞 Bug Backlog
+
+- [ ] **Combat buttons lost their color** (reported 2026-12-23) - The action buttons on the new combat screen are plain dark boxes. Give them a design pass: color by kind (attack, defense, class special, stance, item, companion, End Turn) and add graphics.
+  - Where: `actionButton` and `groupToggle` in `systems/ui/combat-ui.js`, `.tc-controls` in `assets/css/responsive.css`. The old colors were in the markup that the new screen replaced.
+  - Head start: every action in `data/class-kits.js` already has an `icon`, and the engine passes it along, but the screen never draws it.
+- [ ] **Quest offered too early, then missing from the quest log** (reported 2026-12-23) - A random "NPC Encounter" can offer any quest in the game, including Act II and III. Accepting one logs "You accepted the quest", but it never appears in the quest log.
+  - Cause: `systems/events.js` ("Check for quest NPCs first") only leaves out active and completed quests. It skips the class, planet, faction, flag and main-story checks that the job board makes in `systems/quests.js`. `acceptQuest` then rightly refuses the quest, but the event logs success anyway.
+  - Fix: offer only quests the job board would allow, and log success only if the quest was accepted.
+
 ## 🎮 Combat Enhancements
 
 ### Multiple Combat Actions

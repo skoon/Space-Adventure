@@ -82,7 +82,7 @@ function playerContext(gear, bonus) {
     const evasion = bonus('dodgeChance') + (gear.nervous === 'synaptic_accelerator' ? SYNAPTIC_EVASION : 0);
     return {
         hp: character.hp, maxHp: character.maxHp,
-        attack: stats.attack + bonus('attack'), defense: stats.defense,
+        attack: stats.attack + bonus('attack'), defense: stats.defense + bonus('defense'),
         maxAp: character.maxAp || 3,
         critChance: (CRIT_BASE[character.role] || CRIT_BASE_DEFAULT) + bonus('critChance'),
         critMultiplierBonus: gear.head === 'targeting_matrix' ? TARGETING_CRIT_BONUS : 0,

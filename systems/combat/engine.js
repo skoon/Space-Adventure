@@ -4,7 +4,7 @@ import {
 } from './actions.js';
 import { chooseIntent, isTelegraphed, resolveTarget, playerDefense, companionDefense } from './intents.js';
 import { chooseCompanionIntent, applyCompanionTurn, damageCompanion } from './companion-ai.js';
-import { createCombatState, buildWave } from './encounter.js';
+import { createCombatState, buildWave, leaderOfWave } from './encounter.js';
 import { tickUnit, hasStatus, addStatus } from './statuses.js';
 import { enemyHitDamage } from './damage.js';
 import { runStoryStep, openPendingChoice, resolveStoryChoice } from './story.js';
@@ -106,8 +106,9 @@ function finish(draft, type) {
 function spawnWave(draft) {
     const { combat, context } = draft;
     const firstUid = Math.max(...combat.enemies.map(e => Number(e.uid.slice(1)))) + 1;
-    const wave = clone(buildWave(combat.waves[combat.waveIndex + 1], context, draft.rng, firstUid));
-    combat.waveIndex += 1;
+    const next = combat.waveIndex + 1;
+    const wave = clone(buildWave(combat.waves[next], context, draft.rng, firstUid, leaderOfWave(combat.leader, next)));
+    combat.waveIndex = next;
     combat.enemies = wave;
     patchPlayer(draft, { targetUid: wave[0].uid });
     wave.forEach(e => pickIntent(draft, e.uid));

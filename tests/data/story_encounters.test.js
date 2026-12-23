@@ -51,7 +51,7 @@ const GROUPS = {
     act1_perimeter_warrior: [[X, X, X], [X, X, X]],
     act1_perimeter_rogue: [[R, R, R]],
     act2_fed_raiders: [[R, R, R]],
-    act2_fed_raiders_warrior: [[R, R, R], [R, R, R]],
+    act2_fed_raiders_warrior: [[R, R], [R, R]],
     act2_fed_raiders_scientist: [[X, X, X]],
     act2_fed_finale: [['Overlord Xylar', X, X]],
     act2_cor_finale: [['The Great Sandworm']],
@@ -66,6 +66,25 @@ const FINALES = [
     { base: 'story_act3', step: 0, encounter: 'act3_summit_guardian', dialogTitle: 'The Peace Summit' }
 ];
 const CLASS_SUFFIXES = ['', '_warrior', '_rogue', '_scientist'];
+
+// The Warrior's patrol lost two Reavers to stay near 10 rounds; the step pays back their XP.
+const STEP_REWARD_CHANGES = { story_act2_fed_warrior: { xp: 120 } };
+
+// Which enemy leads each story fight: [wave, name].
+const LEADERS = {
+    branch01_sweep: [0, X],
+    branch01_sweep_warrior: [1, X],
+    branch01_sweep_rogue: [0, R],
+    act2_fed_raiders: [0, R],
+    act2_fed_raiders_warrior: [1, R],
+    act2_fed_raiders_scientist: [0, X],
+    act2_fed_hangar_ambush: [0, R],
+    act2_fed_finale: [0, 'Overlord Xylar'],
+    act2_cor_security_overload: [0, X],
+    act2_cor_finale: [0, 'The Great Sandworm'],
+    act2_syn_radiation_purge: [0, 'Magma Elemental'],
+    act2_syn_finale: [0, R]
+};
 
 const SCRIPTED = ['act1_security_breach', 'act2_fed_hangar_ambush', 'act2_cor_security_overload', 'act2_syn_radiation_purge'];
 const SETBACK_FIGHTS = ['q001_landing_zone', 'q003_plasmavore_nest'];
@@ -153,7 +172,7 @@ describe('kill steps converted to encounter steps', () => {
         CLASS_SUFFIXES.forEach(suffix => {
             const quest = quests[base + suffix];
             expect(quest.steps).toHaveLength(kept.steps);
-            expect(quest.steps[0].rewards).toEqual(kept.rewards);
+            expect(quest.steps[0].rewards).toEqual(STEP_REWARD_CHANGES[quest.id] || kept.rewards);
             expect(quest.steps[0].dialog.title).toBe(kept.dialog);
         });
     });
@@ -172,6 +191,21 @@ describe('encounter groups', () => {
         Object.keys(GROUPS).forEach(id => {
             const expected = namesOf(ENCOUNTERS[id]).includes(R) ? 'corsairs' : null;
             expect(ENCOUNTERS[id].faction).toBe(expected);
+        });
+    });
+
+    test('the Act I and II story fights have the planned leaders, and no other fight has one', () => {
+        const led = Object.values(ENCOUNTERS).filter(def => def.leader).map(def => {
+            const { wave = 0, enemy = 0 } = def.leader;
+            return [def.id, [wave, wavesOf(def)[wave][enemy]]];
+        });
+        expect(Object.fromEntries(led)).toEqual(LEADERS);
+    });
+
+    test('in a boss fight the boss leads', () => {
+        Object.values(ENCOUNTERS).filter(def => def.leader && isBossFight(def)).forEach(def => {
+            const { wave = 0, enemy = 0 } = def.leader;
+            expect(BOSS_NAMES.has(wavesOf(def)[wave][enemy])).toBe(true);
         });
     });
 

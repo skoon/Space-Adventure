@@ -57,6 +57,7 @@ export const theme = {
     combatPay: "Pay",
     combatWaveThrough: "Wave them through",
     combatHiddenIntent: "???",
+    combatLeader: "Leader",
     combatChoiceSpare: "Spare",
     combatChoiceExecute: "Execute",
     combatChoiceInterrogate: "Interrogate",

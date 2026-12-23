@@ -42,6 +42,12 @@ test('the Hulk and the Stalker power up once below half health, and the Drake sh
     kind: 'attack', multiplier: 2.0, target: 'player', when: { playerStatus: 'frozen' } });
 });
 
+test.each([['Xenobot', 'overcharge_beam'], ['Void Corsair Reaver', 'boarding_rush']])(
+  '%s warns one round ahead of its big hit', (name, id) => {
+    expect(byName(name).moves.find(m => m.id === id)).toMatchObject({
+      kind: 'heavy', multiplier: 2.2, chargeRounds: 1, target: 'player', weight: 2 });
+  });
+
 test.each(allTemplates)('%s has at least one damaging move', (name, t) => {
   expect(t.moves.some(m => ['attack', 'multi', 'heavy'].includes(m.kind))).toBe(true);
 });

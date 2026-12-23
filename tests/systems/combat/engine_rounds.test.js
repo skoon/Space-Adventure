@@ -467,6 +467,31 @@ describe('waves and endings', () => {
         expect(() => endPlayerTurn(win.combat, ctx, HALF)).toThrow(/ended/i);
     });
 
+    describe('a leader in the second wave', () => {
+        const waves = [['Grunt'], ['Grunt', 'Grunt']];
+        const clearFirstWave = (combat, ctx) => act(tweak(combat, d => { d.enemies[0].hp = 1; }), 'attack', ctx).combat;
+
+        test('arrives with that wave', () => {
+            const { ctx, combat } = start(null, {}, { enemies: undefined, waves, leader: { wave: 1, enemy: 1, hp: 2, attack: 1.5 } });
+            expect(combat.enemies[0].isLeader).toBe(false);
+            const [add, leader] = clearFirstWave(combat, ctx).enemies;
+            expect([add.isLeader, leader.isLeader]).toEqual([false, true]);
+            expect(leader.maxHp).toBe(combat.enemies[0].maxHp * 2);
+        });
+
+        test('a first-wave leader does not return in the second', () => {
+            const { ctx, combat } = start(null, {}, { enemies: undefined, waves, leader: { hp: 2, attack: 1.5 } });
+            expect(combat.enemies[0].isLeader).toBe(true);
+            expect(clearFirstWave(combat, ctx).enemies.map(e => e.isLeader)).toEqual([false, false]);
+        });
+
+        test('a fight saved before leaders existed still gets its next wave', () => {
+            const { ctx, combat } = start(null, {}, { enemies: undefined, waves });
+            const old = tweak(combat, d => { delete d.leader; d.enemies.forEach(e => { delete e.isLeader; }); });
+            expect(clearFirstWave(old, ctx).enemies.map(e => e.uid)).toEqual(['e2', 'e3']);
+        });
+    });
+
     test('lose when the player dies in the same step the last enemy dies (Magma onDeath)', () => {
         const { ctx, combat } = start(['Magma']);
         const doomed = tweak(combat, d => { d.enemies[0].hp = 1; d.player.hp = 10; });

@@ -3,6 +3,8 @@
 // Text marked DRAFT is a first pass for the owner to edit (voice: docs/lore.md).
 
 // Written fights, keyed by id (EncounterDef: see systems/combat/encounter.js).
+// A `leader` is the one strong enemy of a story fight: multipliers on its own health and attack, while the others drop to
+// 0.6 strength. `enemy` and `wave` are positions, 0 unless given. Check changes with `node tools/story-balance.js`.
 export const ENCOUNTERS = {
     // No onLose: the derelict handles defeat itself via failRun.
     derelict_void_sentinel: { id: 'derelict_void_sentinel', enemies: ['Void Sentinel Alpha'], faction: null },
@@ -59,6 +61,7 @@ export const ENCOUNTERS = {
         title: 'Mainframe Sweep', // DRAFT
         briefing: 'Xenobots guard the crashed mainframe. Clear them before you salvage its data.', // DRAFT
         enemies: ['Xenobot', 'Xenobot'],
+        leader: { hp: 2, attack: 1.6 },
         onLose: {
             text: 'The bots drive you off. When you creep back, the data package is scorched but readable.', // DRAFT
             setFlags: { telemetry_damaged: true }
@@ -69,6 +72,7 @@ export const ENCOUNTERS = {
         title: 'Mainframe Sweep', // DRAFT
         briefing: 'Xenobots guard the crashed mainframe, and their subnet is calling more. Clear both waves.', // DRAFT
         waves: [['Xenobot', 'Xenobot'], ['Xenobot', 'Xenobot']],
+        leader: { wave: 1, hp: 1.3, attack: 1.8 },
         onLose: {
             text: 'The bots drive you off. When you creep back, the data package is scorched but readable.', // DRAFT
             setFlags: { telemetry_damaged: true }
@@ -79,6 +83,7 @@ export const ENCOUNTERS = {
         title: 'Mainframe Sweep', // DRAFT
         briefing: 'Two Corsair Reavers are already looting the crashed mainframe. Drive them off.', // DRAFT
         enemies: ['Void Corsair Reaver', 'Void Corsair Reaver'],
+        leader: { hp: 2, attack: 1.6 },
         onLose: {
             text: 'The Reavers take what they can carry. The data package they leave is scorched but readable.', // DRAFT
             setFlags: { telemetry_damaged: true }
@@ -119,6 +124,7 @@ export const ENCOUNTERS = {
         title: 'Smuggler Patrol', // DRAFT
         briefing: 'Corsair raiders are running cargo past the Federation pickets. Shut them down.', // DRAFT
         enemies: ['Void Corsair Reaver', 'Void Corsair Reaver', 'Void Corsair Reaver'],
+        leader: { hp: 2.6, attack: 1.6 },
         onLose: {
             text: "The raiders scatter with most of the cargo. Vance's troopers catch only their captain.", // DRAFT
             setFlags: { smuggler_cargo_lost: true }
@@ -129,9 +135,10 @@ export const ENCOUNTERS = {
         title: 'Smuggler Patrol', // DRAFT
         briefing: 'Two raider crews are running cargo past the Federation pickets. Shut them both down.', // DRAFT
         waves: [
-            ['Void Corsair Reaver', 'Void Corsair Reaver', 'Void Corsair Reaver'],
-            ['Void Corsair Reaver', 'Void Corsair Reaver', 'Void Corsair Reaver']
+            ['Void Corsair Reaver', 'Void Corsair Reaver'],
+            ['Void Corsair Reaver', 'Void Corsair Reaver']
         ],
+        leader: { wave: 1, hp: 2, attack: 2 },
         onLose: {
             text: "The raiders scatter with most of the cargo. Vance's troopers catch only their captain.", // DRAFT
             setFlags: { smuggler_cargo_lost: true }
@@ -142,6 +149,7 @@ export const ENCOUNTERS = {
         title: 'Smuggler Patrol', // DRAFT
         briefing: 'The smugglers set hacked Xenobots to guard their landing site. Shut them down.', // DRAFT
         enemies: ['Xenobot', 'Xenobot', 'Xenobot'],
+        leader: { hp: 2.6, attack: 1.6 },
         onLose: {
             text: "The bots hold until the smugglers lift off with most of the cargo. Vance's troopers catch only their captain.", // DRAFT
             setFlags: { smuggler_cargo_lost: true }
@@ -176,6 +184,7 @@ export const ENCOUNTERS = {
         title: 'Ambush in the Hangar', // DRAFT
         briefing: 'Smuggler reinforcements storm the hangar to silence their captain. Secure the area.', // DRAFT
         enemies: ['Void Corsair Reaver', 'Void Corsair Reaver', 'Corsair Gunner'],
+        leader: { hp: 2.6, attack: 1.8 },
         intro: { speaker: 'Corsair Reaver', text: 'Nobody talks to the Feds. Not the captain. Not you.' }, // DRAFT
         beats: [
             { when: { enemyHpBelow: 0.25, enemy: 0 }, line: { speaker: 'Corsair Reaver', text: 'Enough! I yield! I only fly cargo!' } }, // DRAFT
@@ -205,6 +214,7 @@ export const ENCOUNTERS = {
         title: 'Security Overload', // DRAFT
         briefing: 'The vault alarms trip and customs drones seal the exits, a repair drone keeping them in the fight. Fight your way out.', // DRAFT
         enemies: ['Xenobot', 'Xenobot', 'Repair Drone'],
+        leader: { hp: 1.5, attack: 1.4 },
         intro: { speaker: 'Vault Security', text: 'CUSTOMS BREACH. VAULT SEALED. LETHAL FORCE AUTHORIZED.' }, // DRAFT
         beats: [
             { when: { round: 3 }, line: { speaker: 'Nesta', text: 'That alarm is pulling every patrol in the canyon. Move!' } } // DRAFT
@@ -227,6 +237,7 @@ export const ENCOUNTERS = {
         title: 'Radiation Purge', // DRAFT
         briefing: 'The overloaded core floods the level with radiation. Something molten crawls out, and the maintenance drones turn on you.', // DRAFT
         enemies: ['Xenobot', 'Repair Drone', 'Magma Elemental'],
+        leader: { enemy: 2, hp: 1, attack: 0.9 },
         intro: { speaker: 'Thorne', text: 'Containment is gone! Put that thing down before it reaches the reactor!' }, // DRAFT
         beats: [
             { when: { enemyHpBelow: 0.5, enemy: 2 }, line: { speaker: 'Thorne', text: 'It is shedding heat. Do not stand next to it when it goes.' } } // DRAFT
@@ -251,6 +262,7 @@ export const ENCOUNTERS = {
         title: 'Overlord Xylar', // DRAFT
         briefing: 'The smugglers answered to someone. In the old weapon depot, Overlord Xylar wakes his war machines.', // DRAFT
         enemies: ['Overlord Xylar', 'Xenobot', 'Xenobot'],
+        leader: { hp: 1, attack: 1.8 },
         intro: { speaker: 'Overlord Xylar', text: 'You broke my smuggling ring, little patrol. Now meet the hand that fed it.' }, // DRAFT
         phaseLines: {
             1: { speaker: 'Overlord Xylar', text: 'You draw my blood? Then hear my price before I draw yours.' } // DRAFT
@@ -274,6 +286,7 @@ export const ENCOUNTERS = {
         title: 'The Great Sandworm', // DRAFT
         briefing: "Your convoy's engines thrum across the canyon floor. Under the dunes, something vast follows the vibration.", // DRAFT
         enemies: ['The Great Sandworm'],
+        leader: { hp: 1, attack: 2.4 },
         intro: { speaker: 'Nesta', text: 'That is no dune moving. Kill it, or it eats the convoy.' }, // DRAFT
         phaseLines: {
             1: { speaker: 'Nesta', text: 'It went under! Watch the sand for the next strike!' } // DRAFT
@@ -290,6 +303,7 @@ export const ENCOUNTERS = {
         title: 'Raid on the Singularity Lab', // DRAFT
         briefing: "Word of the charged drive has reached the Corsairs. A raiding crew lands on the lab's pad to take it.", // DRAFT
         enemies: ['Void Corsair Reaver', 'Corsair Gunner', 'Corsair Medic'],
+        leader: { hp: 2.4, attack: 1.2 },
         intro: { speaker: 'Thorne', text: 'Corsairs on the landing pad. They want the drive. They do not get the drive.' }, // DRAFT
         beats: [
             { when: { enemyDefeated: 2 }, line: { speaker: 'Corsair Reaver', text: 'Medic is down! Grab what you can and run!' } } // DRAFT

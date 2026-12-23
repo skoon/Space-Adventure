@@ -67,6 +67,12 @@ describe('combat ui', () => {
         expect(cards()[1].textContent).not.toContain('Slam 40');
     });
 
+    test('only the leader card carries the leader tag', () => {
+        renderCombat(makeCombat({ enemies: [enemy('e1', { isLeader: false }), enemy('e2', { isLeader: true }), enemy('e3')] }), context());
+        expect(cards().map(c => c.querySelector('.tc-leader')?.textContent)).toEqual([undefined, theme.combatLeader, undefined]);
+        expect(theme.combatLeader).toBe('Leader');
+    });
+
     describe('what an enemy is about to do', () => {
         const shown = (move, over = {}, combatOver = {}) => {
             const acting = enemy('e1', { moves: [move], intent: intentOf(move, over) });
