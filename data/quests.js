@@ -181,6 +181,7 @@ const questEntries = {
             "disposition": {
               "vance": 15
             },
+            "alignment": "federation",
             "log": "You handed the corporate package over to the Federation authorities."
           },
           {
@@ -198,6 +199,7 @@ const questEntries = {
               "nesta": 15,
               "vance": -15
             },
+            "alignment": "corsairs",
             "log": "You sold the Federation classified package to the pirate network."
           },
           {
@@ -222,6 +224,7 @@ const questEntries = {
             "disposition": {
               "thorne": 20
             },
+            "alignment": "syndicate",
             "log": "You decrypted the telemetry data and uploaded it to the corporate network."
           }
         ]
@@ -1640,6 +1643,7 @@ const questEntries = {
             "disposition": {
               "vance": 15
             },
+            "alignment": "federation",
             "log": "You handed the corporate package over to the Federation authorities."
           },
           {
@@ -1657,6 +1661,7 @@ const questEntries = {
               "nesta": 15,
               "vance": -15
             },
+            "alignment": "corsairs",
             "log": "You sold the Federation classified package to the pirate network."
           },
           {
@@ -1681,6 +1686,7 @@ const questEntries = {
             "disposition": {
               "thorne": 20
             },
+            "alignment": "syndicate",
             "log": "You decrypted the telemetry data and uploaded it to the corporate network."
           }
         ]
@@ -1784,6 +1790,7 @@ const questEntries = {
             "disposition": {
               "vance": 15
             },
+            "alignment": "federation",
             "log": "You handed the corporate package over to the Federation authorities."
           },
           {
@@ -1801,6 +1808,7 @@ const questEntries = {
               "nesta": 15,
               "vance": -15
             },
+            "alignment": "corsairs",
             "log": "You sold the Federation classified package to the pirate network."
           },
           {
@@ -1825,6 +1833,7 @@ const questEntries = {
             "disposition": {
               "thorne": 20
             },
+            "alignment": "syndicate",
             "log": "You decrypted the telemetry data and uploaded it to the corporate network."
           }
         ]
@@ -1928,6 +1937,7 @@ const questEntries = {
             "disposition": {
               "vance": 15
             },
+            "alignment": "federation",
             "log": "You handed the corporate package over to the Federation authorities."
           },
           {
@@ -1945,6 +1955,7 @@ const questEntries = {
               "nesta": 15,
               "vance": -15
             },
+            "alignment": "corsairs",
             "log": "You sold the Federation classified package to the pirate network."
           },
           {
@@ -1969,6 +1980,7 @@ const questEntries = {
             "disposition": {
               "thorne": 20
             },
+            "alignment": "syndicate",
             "log": "You decrypted the telemetry data and uploaded it to the corporate network."
           }
         ]

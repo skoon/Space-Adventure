@@ -8,7 +8,7 @@ import {
     talkToCompanion, giftToCompanion, giftCreditsToCompanion, getRecruitCost, 
     canRecruitCompanion, CREW_PASSIVES, setActiveCrewDirective 
 } from '../companions.js';
-import { acceptQuest, getCollectStatus, handOverQuestItems } from '../quests.js';
+import { acceptQuest, getCollectStatus, handOverQuestItems, getWaitingChoice, resumeChoice } from '../quests.js';
 import { t, tToken } from '../theme-engine.js';
 
 let state, quests;
@@ -365,6 +365,8 @@ export function renderCompanionsTab() {
                             { text: tToken('questHandOverLater'), action: () => {} }
                         ]
                     );
+                } else if (getWaitingChoice(id)) {
+                    resumeChoice(getWaitingChoice(id));
                 } else {
                     const text = talkToCompanion(id);
                     showDialog(`💬 Crew Comm: ${data.name}`, `"${text}"`, [{ text: "Close", action: () => {} }]);

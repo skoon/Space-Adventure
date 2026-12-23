@@ -100,6 +100,21 @@ export function saveGame(slot) {
 }
 
 /**
+ * Saves from before the telemetry choice recorded a faction. Without one nobody offers Act II.
+ * Until then only that choice wins Nesta or Thorne over, so their disposition tells who was chosen.
+ */
+function restoreAlignment({ storyline, npcs, activeQuests = {}, completedQuests = [] }) {
+    const isCrisis = (id) => id.startsWith("quest_branch_01");
+    const crisisId = Object.keys(activeQuests).find(isCrisis);
+    const hasChosen = crisisId ? activeQuests[crisisId].currentStep > 1 : completedQuests.some(isCrisis);
+    if (!hasChosen || storyline.alignment !== "neutral") return;
+
+    if (npcs.nesta?.disposition > 0) storyline.alignment = "corsairs";
+    else if (npcs.thorne?.disposition > 0) storyline.alignment = "syndicate";
+    else storyline.alignment = "federation";
+}
+
+/**
  * Load game from localStorage
  */
 export function loadGame(slot) {
@@ -285,6 +300,7 @@ export function loadGame(slot) {
                     variables: {}
                 };
             }
+            restoreAlignment(state.character);
         }
 
         // Clear notifications

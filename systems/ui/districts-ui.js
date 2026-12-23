@@ -4,7 +4,7 @@
  */
 
 import { showDialogue, hideDialogue } from './dialogue-ui.js';
-import { acceptQuest, completeQuest, getRoleQuestId, resolveVariantText, resolveDialogText, getCollectStatus, getHandOverQuest, handOverQuestItems } from '../quests.js';
+import { acceptQuest, completeQuest, getRoleQuestId, resolveVariantText, resolveDialogText, getCollectStatus, getHandOverQuest, handOverQuestItems, getWaitingChoice, resumeChoice } from '../quests.js';
 import { t, tToken } from '../theme-engine.js';
 import { npcReactions, npcQuestLines } from '../../data/npc_reactions.js';
 import { unlockCodexEntry } from '../codex.js';
@@ -179,7 +179,7 @@ export function renderDistricts() {
                         badgeClass = "bg-yellow-955/80 text-yellow-400 border-yellow-800/60";
                     } else if (active["quest_branch_01"]) {
                         const q = active["quest_branch_01"];
-                        if (q.currentStep === 1) {
+                        if (q.readyToTurnIn || q.currentStep === 1) {
                             statusText = "READY TO TURN IN";
                             badgeClass = "bg-green-955/80 text-green-400 border-green-800/60 animate-pulse";
                         } else {
@@ -452,6 +452,14 @@ export function talkToNPC(npcId) {
         return;
     }
 
+    // Vance's question about the telemetry and the summit have their own scripts below.
+    const waitingId = getWaitingChoice(npcId);
+    const isScripted = waitingId === storyAct3Id || (waitingId === questBranch01Id && active[waitingId].currentStep === 1);
+    if (waitingId && !isScripted) {
+        resumeChoice(waitingId);
+        return;
+    }
+
     // Reactive greeting layer (optional; falls through to scripted greetings).
     // ponytail: sits after the turn-in interceptor so a ready quest turn-in
     // always wins, but the per-NPC blocks below never fall through to a
@@ -589,6 +597,21 @@ export function talkToNPC(npcId) {
                 ]
             );
         }
+        // Quest 2 done: hand it in, whoever got the telemetry
+        else if (active[questBranch01Id]?.readyToTurnIn) {
+            const text = npcQuestLines.vance.crisisDone[state.character.storyline.alignment];
+            if (!text) throw new Error(`No line for The Diplomatic Crisis with allegiance '${state.character.storyline.alignment}'`);
+            showDialogue("Captain Vance", text, [
+                {
+                    text: "Complete: The Diplomatic Crisis",
+                    action: () => {
+                        active[questBranch01Id].turnedInByNpc = true;
+                        completeQuest(questBranch01Id);
+                        hideDialogue();
+                    }
+                }
+            ]);
+        }
         // State 7: Act II Federation - Eligible (Chose Fed in Act I)
         else if (completed.includes(questBranch01Id) && state.character.storyline?.alignment === "federation" && !active[storyAct2FedId] && !completed.includes(storyAct2FedId)) {
             showDialogue(
@@ -657,7 +680,9 @@ export function talkToNPC(npcId) {
             const hasFedEnding = completed.includes(storyAct3Id) && state.character.storyline?.alignment === "federation";
             const greeting = hasFedEnding 
                 ? "Ah, hero of the Federation! Order has been established, and security reigns. Thank you for your service, Captain."
-                : "The peace summit is over. Stay safe out there, Captain. Keep our trade routes clear.";
+                : completed.includes(storyAct3Id)
+                    ? "The peace summit is over. Stay safe out there, Captain. Keep our trade routes clear."
+                    : npcQuestLines.vance.beforeSummit;
 
             showDialogue("Captain Vance", greeting, [{ text: "Understood, Captain. (Close)", action: hideDialogue }]);
         }
@@ -841,6 +866,19 @@ export function talkToNPC(npcId) {
                     { text: "I need a moment to prepare my statement.", action: hideDialogue }
                 ]
             );
+        }
+        // Summit done: the fight was found by exploring, so the delegates have yet to close it
+        else if (active[storyAct3Id]?.readyToTurnIn) {
+            showDialogue("Summit Delegates", npcQuestLines.delegates.summitDone, [
+                {
+                    text: "Complete: Act III: The Galactic Crucible",
+                    action: () => {
+                        active[storyAct3Id].turnedInByNpc = true;
+                        completeQuest(storyAct3Id);
+                        hideDialogue();
+                    }
+                }
+            ]);
         }
         // State 2: Summit Active
         else if (active[storyAct3Id]) {

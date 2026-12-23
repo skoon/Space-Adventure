@@ -2,22 +2,28 @@
 // Rules live in the engine; this module reads `enabled`/`reason` from getAvailableActions and nothing more.
 import { getAvailableActions, isLiving } from '../combat/actions.js';
 import { visibleIntent } from '../combat/intents.js';
+import { combatIcons } from '../../data/combat-icons.js';
 
 const LOG_LINES = 8;
 const ITEM_PREFIX = 'item:';
 const ORDER_PREFIX = 'order:';
+const STANCE_PREFIX = 'stance:';
 const GROUP_ITEMS = 'items';
 const GROUP_ORDERS = 'orders';
 // A button's kind sets its color (see [data-kind] in style.css).
 const BASIC_ACTIONS = ['attack', 'block', 'dodge'];
-const KIND_BY_PREFIX = { 'stance:': 'stance', [ITEM_PREFIX]: 'item', [ORDER_PREFIX]: 'order', 'env:': 'environment' };
+const KIND_BY_PREFIX = { [STANCE_PREFIX]: 'stance', [ITEM_PREFIX]: 'item', [ORDER_PREFIX]: 'order', 'env:': 'environment' };
 const ITEM_LABEL_KEY = 'combat_item';
 // Actions with a translation in data/locales.js; the others show the engine's label.
 const ACTION_LABEL_KEYS = { attack: 'combat_attack', block: 'combat_block', dodge: 'combat_dodge' };
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ICON_LAYERS = ['soft', 'fill', 'line'];
 
 let ui = null;
 let lastRender = null;
 let openGroup = null;
+let firedId = null; // the action just used: its button reacts on the next draw
+let chargedIds = new Set(); // the specials that had their Momentum on the last draw
 
 export function initCombatUI(options) {
     const required = ['root', 'getStatusIcon', 'tToken', 'localize', 'onAction', 'onTarget', 'onEndTurn', 'onChoice'];
@@ -27,6 +33,8 @@ export function initCombatUI(options) {
     ui = options;
     lastRender = null;
     openGroup = null;
+    firedId = null;
+    chargedIds = new Set();
 }
 
 function el(tag, className, text) {
@@ -112,22 +120,48 @@ function kindOf(id) {
     return prefix ? KIND_BY_PREFIX[prefix] : 'special';
 }
 
-// The cost in the same symbols as the player's AP and Momentum.
-function costPips({ ap, momentum }) {
+// The cost in the same symbols as the player's AP and Momentum: lit where the player has it, dim where it is missing.
+function costPips({ ap, momentum }, player) {
     if (!ap && !momentum) return el('span', 'tc-cost', ui.tToken('combatFree'));
-    const pips = el('span', 'tc-cost', '●'.repeat(ap) + '◆'.repeat(momentum));
+    const pips = el('span', 'tc-cost');
+    const addPips = (count, have, symbol, className) => {
+        const row = el('span', 'tc-pips');
+        for (let i = 0; i < count; i++) row.append(el('span', `tc-pip ${className}${i < have ? ' tc-lit' : ''}`, symbol));
+        pips.append(row);
+    };
+    addPips(ap, player.ap, '●', 'tc-pip-ap');
+    addPips(momentum, player.momentum, '◆', 'tc-pip-momentum');
     pips.setAttribute('role', 'img');
     pips.setAttribute('aria-label', [ap && `${ap} ${ui.tToken('combatAp')}`, momentum && `${momentum} ${ui.tToken('combatMomentum')}`]
         .filter(Boolean).join(', '));
     return pips;
 }
 
-// Every combat button: an icon plate, the label and, for actions, the cost.
-function iconButton(className, { kind, icon, label, cost }, onClick) {
+function iconArt(key) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 48 48');
+    svg.dataset.icon = key;
+    ICON_LAYERS.filter(layer => combatIcons[key][layer]).forEach(layer => {
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('class', `tc-art-${layer}`);
+        path.setAttribute('d', combatIcons[key][layer]);
+        svg.append(path);
+    });
+    return svg;
+}
+
+function iconKeyOf(action) {
+    if (combatIcons[action.id]) return action.id;
+    return action.id.startsWith(ITEM_PREFIX) ? `${ITEM_PREFIX}${action.target === 'ally' ? 'ally' : 'enemy'}` : kindOf(action.id);
+}
+
+// Every combat button: its art (or, without any, its emoji), the label and, for actions, the cost.
+function iconButton(className, { kind, iconKey, icon, label, cost }, onClick) {
     const button = el('button', className);
     button.type = 'button';
     button.dataset.kind = kind;
-    const plate = el('span', 'tc-icon', icon);
+    const plate = el('span', 'tc-icon', combatIcons[iconKey] ? undefined : icon);
+    if (combatIcons[iconKey]) plate.append(iconArt(iconKey));
     plate.setAttribute('aria-hidden', 'true');
     label.classList.add('tc-btn-label');
     const text = el('span', 'tc-btn-text');
@@ -145,16 +179,33 @@ function localizedLabel(key) {
     return label;
 }
 
-function actionButton(action, locked, onClick) {
+// A special's tile fills as Momentum builds, and flares on the draw that fills it.
+function showCharge(button, action, player) {
+    const share = Math.min(1, player.momentum / action.momentum);
+    button.classList.add('tc-special');
+    button.style.setProperty('--tc-charge', `${Math.floor(share * 100)}%`);
+    if (share < 1) {
+        chargedIds.delete(action.id);
+        return;
+    }
+    if (!chargedIds.has(action.id)) button.classList.add('tc-ignite');
+    chargedIds.add(action.id);
+}
+
+function actionButton(action, player, locked, onClick) {
     const labelKey = ACTION_LABEL_KEYS[action.id];
     const label = labelKey ? localizedLabel(labelKey) : el('span', null, action.label);
-    const button = iconButton('tc-action', { kind: kindOf(action.id), icon: action.icon, label, cost: costPips(action) }, onClick);
+    const look = { kind: kindOf(action.id), iconKey: iconKeyOf(action), icon: action.icon, label, cost: costPips(action, player) };
+    const button = iconButton('tc-action', look, onClick);
     button.disabled = locked || !action.enabled;
+    if (action.momentum > 0) showCharge(button, action, player);
+    if (action.id.startsWith(STANCE_PREFIX)) button.setAttribute('aria-pressed', String(action.id === `${STANCE_PREFIX}${player.stance}`));
+    if (action.id === firedId) button.classList.add('tc-fired');
     if (!action.enabled && action.reason) button.title = action.reason;
     return button;
 }
 
-function groupToggle(name, look, locked) {
+function groupToggle(name, look, listed, locked) {
     const button = iconButton('tc-action tc-group', look, () => {
         openGroup = openGroup === name ? null : name;
         rerender();
@@ -162,6 +213,7 @@ function groupToggle(name, look, locked) {
     button.disabled = locked;
     button.setAttribute('aria-expanded', String(openGroup === name));
     if (openGroup === name) button.classList.add('tc-open');
+    if (!listed.some(action => action.enabled)) button.classList.add('tc-idle');
     return button;
 }
 
@@ -172,31 +224,33 @@ function actionBar(combat, actions, locked) {
     const plain = actions.filter(a => !items.includes(a) && !orders.includes(a));
     const choose = (action) => () => {
         openGroup = null;
+        firedId = action.id;
         ui.onAction(action.id);
     };
-    plain.forEach(action => section.append(actionButton(action, locked, choose(action))));
+    plain.forEach(action => section.append(actionButton(action, combat.player, locked, choose(action))));
     if (items.length) {
-        const look = { kind: 'item', icon: ui.tToken('combatItemIcon'), label: localizedLabel(ITEM_LABEL_KEY) };
-        section.append(groupToggle(GROUP_ITEMS, look, locked));
+        const look = { kind: 'item', iconKey: 'item', icon: ui.tToken('combatItemIcon'), label: localizedLabel(ITEM_LABEL_KEY) };
+        section.append(groupToggle(GROUP_ITEMS, look, items, locked));
     }
     if (orders.length) {
         const label = el('span', null, `${ui.tToken('combatOrder')} ${combat.companion.name}`);
-        section.append(groupToggle(GROUP_ORDERS, { kind: 'order', icon: ui.tToken('combatOrderIcon'), label }, locked));
+        section.append(groupToggle(GROUP_ORDERS, { kind: 'order', iconKey: 'order', icon: ui.tToken('combatOrderIcon'), label }, orders, locked));
     }
     const listed = { [GROUP_ITEMS]: items, [GROUP_ORDERS]: orders }[openGroup];
     if (listed && listed.length) {
         const list = el('div', 'tc-sublist');
         list.dataset.kind = kindOf(listed[0].id);
-        listed.forEach(action => list.append(actionButton(action, locked, choose(action))));
+        listed.forEach(action => list.append(actionButton(action, combat.player, locked, choose(action))));
         section.append(list);
     }
     return section;
 }
 
 function endTurnButton(combat) {
-    const look = { kind: 'end', icon: ui.tToken('combatEndTurnIcon'), label: el('span', null, ui.tToken('combatEndTurn')) };
+    const look = { kind: 'end', iconKey: 'end', icon: ui.tToken('combatEndTurnIcon'), label: el('span', null, ui.tToken('combatEndTurn')) };
     const button = iconButton('tc-end-turn', look, () => ui.onEndTurn());
     button.disabled = combat.phase !== 'player' || Boolean(combat.pendingChoice) || Boolean(combat.outcome);
+    if (combat.player.ap === 0) button.classList.add('tc-call');
     return button;
 }
 
@@ -212,7 +266,7 @@ function choicePanel(combat) {
     }
     choice.options.forEach(id => {
         const key = `combatChoice${capitalize(id)}`;
-        const look = { kind: id, icon: ui.tToken(`${key}Icon`), label: el('span', null, ui.tToken(key)) };
+        const look = { kind: id, iconKey: `choice:${id}`, icon: ui.tToken(`${key}Icon`), label: el('span', null, ui.tToken(key)) };
         panel.append(iconButton('tc-choice-option', look, () => ui.onChoice(id)));
     });
     return panel;
@@ -251,4 +305,5 @@ export function renderCombat(combat, context) {
     if (!ui) throw new Error('initCombatUI must be called before renderCombat');
     lastRender = { combat, context };
     ui.root.replaceChildren(build(combat, context));
+    firedId = null;
 }

@@ -32,6 +32,37 @@ const deps = {
 };
 
 describe('Save/Load System', () => {
+    describe('a save from before the telemetry choice recorded a faction', () => {
+        const load = ({ active = {}, completed = [], alignment = 'neutral', nesta = 0, thorne = 0 }) => {
+            const npc = disposition => ({ disposition, memoryFlags: [] });
+            const character = {
+                name: 'Old Save', role: 'Warrior', activeQuests: active, completedQuests: completed,
+                storyline: { act: 1, alignment, variables: {} },
+                npcs: { vance: npc(15), mercer: npc(0), nesta: npc(nesta), thorne: npc(thorne) }
+            };
+            window.localStorage.getItem.mockReturnValue(JSON.stringify({ version: '1.0', gameState: 'exploring', character, inventory: [], log: [] }));
+            expect(loadGame(1)).toBe(true);
+            return mockState.character.storyline.alignment;
+        };
+        const done = { quest_branch_01_warrior: { progress: 0, currentStep: 5, readyToTurnIn: true } };
+
+        test.each([
+            ['federation', {}], ['corsairs', { nesta: 15 }], ['syndicate', { thorne: 20 }]
+        ])('gets %s back from who was won over', (faction, npcs) => {
+            expect(load({ active: done, ...npcs })).toBe(faction);
+            expect(load({ completed: ['quest_branch_01_warrior'], ...npcs })).toBe(faction);
+        });
+
+        test('stays neutral while the choice is still open', () => {
+            expect(load({ active: { quest_branch_01_warrior: { progress: 0, currentStep: 1 } } })).toBe('neutral');
+            expect(load({})).toBe('neutral');
+        });
+
+        test('keeps a faction that was recorded', () => {
+            expect(load({ completed: ['quest_branch_01_warrior'], alignment: 'corsairs' })).toBe('corsairs');
+        });
+    });
+
     let mockLocalStorage;
 
     beforeEach(() => {

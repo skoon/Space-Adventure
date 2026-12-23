@@ -602,6 +602,14 @@ export function applyQuestFlagWrites(source) {
 }
 
 /**
+ * Record the faction the player sides with. It decides who offers Act II.
+ */
+function setAlignment(faction) {
+    state.character.storyline.alignment = faction;
+    if (state.worldFlags) state.worldFlags.allianceChoice = faction;
+}
+
+/**
  * Display branching choices dialog
  */
 function showBranchingChoiceDialog(questId, step) {
@@ -682,6 +690,29 @@ export function triggerChoiceStepIfActive(questId) {
             showBranchingChoiceDialog(questId, step);
         }
     }
+}
+
+/**
+ * The first active quest of this giver that waits for a choice, or null.
+ * The choice pops up only once, when its step begins, so a reload can lose it: the giver brings it up again.
+ */
+export function getWaitingChoice(giverId) {
+    if (!state.character) return null;
+    const waiting = Object.entries(state.character.activeQuests).find(([questId, activeQuest]) => {
+        const quest = quests[questId];
+        const step = quest?.steps?.[activeQuest.currentStep || 0];
+        if (quest?.giver?.id !== giverId || step?.type !== 'choice') return false;
+        return !getStepEncounterId(step, activeQuest) || isOnQuestPlanet(quest, state.currentLocation);
+    });
+    return waiting ? waiting[0] : null;
+}
+
+/**
+ * Show the choice (or the fight before it) that getWaitingChoice found.
+ */
+export function resumeChoice(questId) {
+    state.character.activeQuests[questId].atNpc = true;
+    triggerChoiceStepIfActive(questId);
 }
 
 function isSpecialBranchingQuest(questId) {
@@ -921,14 +952,11 @@ export function evaluateChoice(questId, choiceIndex) {
             // Set alignment if choice sets faction rep
             if (choice.reputation) {
                 const highestRepFaction = Object.entries(choice.reputation).reduce((a, b) => b[1] > a[1] ? b : a, ["neutral", 0])[0];
-                if (highestRepFaction !== "neutral") {
-                    state.character.storyline.alignment = highestRepFaction;
-                    if (state.worldFlags) {
-                        state.worldFlags.allianceChoice = highestRepFaction;
-                    }
-                }
+                if (highestRepFaction !== "neutral") setAlignment(highestRepFaction);
             }
         }
+
+        if (choice.alignment) setAlignment(choice.alignment);
 
         if (choice.log) {
             addLog(choice.log);

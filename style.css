@@ -1828,68 +1828,148 @@ button {
 .tc-ap, .tc-momentum { letter-spacing: 0.1em; }
 .tc-statuses { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 1.25rem; }
 .tc-intent { margin-top: 0.25rem; font-style: italic; }
-.tc-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
-.tc-actions, .tc-sublist { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.5rem; }
-.tc-sublist { grid-column: 1 / -1; padding: 0.5rem; border: 1px solid var(--tc-fill); border-radius: 0.25rem; }
+.tc-controls { display: grid; grid-template-columns: minmax(0, 1fr) 7.5rem; gap: 0.5rem; }
+.tc-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: 0.5rem; }
+.tc-sublist {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--tc-fill);
+  border-radius: 0.6rem 0.2rem;
+  corner-shape: bevel;
+}
 
-/* Button colors by kind. White text on every fill is at least 4.5:1. */
-.tc-screen [data-kind] { --tc-fill: #475569; --tc-ink: #fff; }
+/* A button's kind sets its hue; the tile's light and shadow are mixed from it. */
+.tc-screen [data-kind] {
+  --tc-fill: #64748b;
+  --tc-glow: color-mix(in oklab, var(--tc-fill), white 28%);
+  --tc-deep: color-mix(in oklab, var(--tc-fill), #020617 72%);
+}
 .tc-screen :is([data-kind="attack"], [data-kind="execute"]) { --tc-fill: #dc2626; }
 .tc-screen [data-kind="block"] { --tc-fill: #2563eb; }
-.tc-screen :is([data-kind="dodge"], [data-kind="spare"], [data-kind="accept"]) { --tc-fill: #15803d; }
+.tc-screen :is([data-kind="dodge"], [data-kind="spare"], [data-kind="accept"]) { --tc-fill: #16a34a; }
 .tc-screen [data-kind="special"] { --tc-fill: #9333ea; }
-.tc-screen :is([data-kind="item"], [data-kind="interrogate"]) { --tc-fill: #a16207; }
-.tc-screen [data-kind="order"] { --tc-fill: #0f766e; }
-.tc-screen [data-kind="environment"] { --tc-fill: #c2410c; }
-.tc-screen [data-kind="end"] { --tc-fill: #cbd5e1; --tc-ink: #0f172a; }
+.tc-screen [data-kind="stance"] { --tc-fill: #0891b2; }
+.tc-screen :is([data-kind="item"], [data-kind="interrogate"]) { --tc-fill: #ca8a04; }
+.tc-screen [data-kind="order"] { --tc-fill: #db2777; }
+.tc-screen [data-kind="environment"] { --tc-fill: #ea580c; }
 
+/* The tile: art in a pool of light, the name on a dark strip below it, the cost in the corner. */
 .tc-action, .tc-end-turn, .tc-choice-option {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr);
-  min-height: 2.75rem;
+  grid-template-rows: minmax(0, 1fr) auto;
   padding: 0;
   overflow: hidden;
-  background: var(--tc-fill);
-  color: var(--tc-ink);
-  border: 1px solid rgb(255 255 255 / 0.2);
-  border-radius: 0.25rem;
+  background: radial-gradient(ellipse 75% 70% at 50% 38%, var(--tc-glow), var(--tc-fill) 45%, var(--tc-deep));
+  color: #fff;
+  border: 1px solid var(--tc-glow);
+  border-radius: 1rem 0.2rem;
+  corner-shape: bevel;
   line-height: 1.1;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
 }
-.tc-icon {
-  display: grid;
-  place-items: center;
-  padding-right: 0.4rem;
-  background: rgb(0 0 0 / 0.3);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6rem) 100%, 0 100%);
-  font-size: 1.25rem;
+.tc-icon { position: relative; z-index: 0; display: grid; place-items: center; padding: 0.45rem 0 0.35rem; font-size: 2.25rem; line-height: 1; }
+.tc-icon svg {
+  width: 3rem;
+  height: 3rem;
+  fill-rule: evenodd;
+  filter: drop-shadow(0 0.15rem 0.15rem rgb(2 6 23 / 0.55));
+  transition: transform 0.12s ease-out;
 }
-.tc-btn-text { display: flex; flex-direction: column; justify-content: center; gap: 0.15rem; padding: 0.3rem 0.5rem 0.3rem 0.35rem; }
-.tc-btn-label { font-weight: 600; }
-.tc-end-turn { max-height: 6.5rem; }
-.tc-cost { font-size: 0.75rem; letter-spacing: 0.12em; }
-.tc-action:hover:enabled, .tc-end-turn:hover:enabled, .tc-choice-option:hover:enabled { filter: brightness(1.15); }
-.tc-action:active:enabled, .tc-end-turn:active:enabled, .tc-choice-option:active:enabled { transform: translateY(1px); }
-.tc-action:focus-visible, .tc-end-turn:focus-visible, .tc-choice-option:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.tc-action.tc-open { border-color: #fff; }
-.tc-action:disabled, .tc-end-turn:disabled, .tc-choice-option:disabled {
+.tc-art-soft { fill: currentColor; opacity: 0.45; }
+.tc-art-fill { fill: currentColor; }
+.tc-art-line { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tc-btn-text { padding: 0.3rem 0.35rem 0.35rem; background: rgb(2 6 23 / 0.72); }
+.tc-btn-label { font-size: 1rem; font-weight: 700; }
+.tc-cost { position: absolute; top: 0.3rem; right: 0.4rem; font-size: 0.7rem; letter-spacing: 0.05em; text-shadow: 0 0 0.2rem #020617, 0 0 0.2rem #020617; }
+.tc-pips { display: block; text-align: right; }
+.tc-pip { opacity: 0.35; }
+.tc-pip.tc-lit { opacity: 1; }
+.tc-ap, .tc-pip-ap.tc-lit { color: #fde68a; }
+.tc-momentum, .tc-pip-momentum.tc-lit { color: #f0abfc; }
+
+:is(.tc-action, .tc-end-turn, .tc-choice-option):hover:enabled { transform: translateY(-2px); box-shadow: 0 0 1.1rem var(--tc-fill); }
+:is(.tc-action, .tc-end-turn, .tc-choice-option):hover:enabled .tc-icon svg { transform: scale(1.12); }
+:is(.tc-action, .tc-end-turn, .tc-choice-option):active:enabled { transform: translateY(1px) scale(0.97); box-shadow: none; }
+:is(.tc-action, .tc-end-turn, .tc-choice-option):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.tc-action.tc-open, .tc-action[aria-pressed="true"] { border-color: #fff; box-shadow: inset 0 0 0 2px #fff, 0 0 0.9rem var(--tc-fill); }
+:is(.tc-action, .tc-end-turn, .tc-choice-option):disabled {
   background: var(--tc-card);
   color: var(--tc-muted);
   border-color: var(--tc-border);
   cursor: not-allowed;
 }
-:disabled > .tc-icon { filter: grayscale(1); opacity: 0.5; }
+:disabled > .tc-icon:not(:has(svg)), :disabled > .tc-icon svg { filter: grayscale(1); opacity: 0.55; }
+.tc-action.tc-idle { filter: saturate(0.35) brightness(0.65); }
+/* The stance you are in stays lit, even with no AP left to change it. */
+.tc-action[aria-pressed="true"]:disabled { background: linear-gradient(var(--tc-fill), var(--tc-deep)); color: #fff; border-color: #fff; }
+.tc-action[aria-pressed="true"]:disabled > .tc-icon svg { filter: none; opacity: 1; }
 
-/* On a phone the actions run three across and End Turn keeps the bottom right corner. */
+/* A special charges: its color rises with Momentum, and it glows once it can be used. */
+.tc-special:disabled .tc-icon::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: var(--tc-charge);
+  background: linear-gradient(var(--tc-fill), var(--tc-deep));
+  border-top: 2px solid var(--tc-glow);
+}
+.tc-special[style*=" 0%"]:disabled .tc-icon::before { border: 0; }
+.tc-special:enabled { box-shadow: 0 0 0.9rem var(--tc-fill); }
+
+/* End Turn stays quiet until your AP is spent. */
+.tc-end-turn { background: linear-gradient(#475569, #1e293b); }
+.tc-end-turn.tc-call:enabled { background: radial-gradient(ellipse 75% 60% at 50% 40%, #fff, #cbd5e1 55%, #64748b); border-color: #fff; box-shadow: 0 0 1rem rgb(226 232 240 / 0.6); }
+.tc-end-turn.tc-call:enabled .tc-icon { color: #0f172a; }
+.tc-choice-option { flex: 0 1 9rem; }
+
+/* Lists are for reading, so their buttons are rows. */
+.tc-sublist .tc-action { grid-template: minmax(2.75rem, auto) / 3rem minmax(0, 1fr); text-align: left; }
+.tc-sublist .tc-icon { padding: 0; }
+.tc-sublist .tc-icon svg { width: 1.75rem; height: 1.75rem; }
+.tc-sublist .tc-btn-text { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.75rem 0.35rem 0.6rem; }
+.tc-sublist .tc-cost { position: static; display: flex; gap: 0.3rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tc-ignite:enabled { animation: tc-ignite 0.7s ease-out; }
+  .tc-fired .tc-icon svg { animation: tc-fired 0.35s ease-out; }
+  @keyframes tc-ignite {
+    0% { filter: brightness(2.4) saturate(0.4); box-shadow: 0 0 2.5rem 0.5rem var(--tc-glow); }
+    100% { filter: none; }
+  }
+  @keyframes tc-fired {
+    0% { transform: scale(1.5); opacity: 0.4; }
+    100% { transform: none; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.tc-action, .tc-end-turn, .tc-choice-option), .tc-icon svg { transition: none; }
+}
+
+/* On a phone the actions run four across and End Turn keeps the bottom right corner. */
 @media (max-width: 768px) {
-  .tc-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+  .tc-controls { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem; }
   .tc-actions { display: contents; }
   .tc-sublist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
-  .tc-end-turn { grid-column: span 2 / -1; }
-  .tc-action, .tc-end-turn { grid-template-columns: 2rem minmax(0, 1fr); font-size: 0.8rem; }
-  .tc-action .tc-icon, .tc-end-turn .tc-icon { font-size: 1rem; padding-right: 0.3rem; }
-  .tc-btn-text { padding: 0.25rem 0.25rem 0.25rem 0.15rem; }
+  .tc-end-turn { grid-column: -2 / -1; }
+  .tc-sublist { order: 1; }
+  .tc-action, .tc-end-turn { border-radius: 0.6rem 0.15rem; }
+  /* The art moves left to leave room for the cost. */
+  .tc-action .tc-icon { justify-items: start; }
+  .tc-icon { padding: 0.25rem 0.4rem 0.15rem; font-size: 1.5rem; }
+  .tc-icon svg { width: 1.75rem; height: 1.75rem; }
+  .tc-btn-text { padding: 0.15rem 0.2rem 0.2rem; }
+  .tc-btn-label { display: block; font-size: 0.75rem; overflow-wrap: anywhere; }
+  .tc-cost { top: 0.2rem; right: 0.3rem; font-size: 0.6rem; letter-spacing: 0; }
+  .tc-sublist .tc-action { grid-template-columns: 2.25rem minmax(0, 1fr); }
+  .tc-sublist .tc-icon { justify-items: center; padding: 0; }
 }
 .tc-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border-color: var(--tc-accent); }
 .tc-choice-text { flex-basis: 100%; margin: 0; }

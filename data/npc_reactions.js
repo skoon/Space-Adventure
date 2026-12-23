@@ -32,6 +32,16 @@ export const npcQuestLines = {
             text: "Excellent work, Captain! The Xenobots have been cleared, and the scrap metal has allowed our engineers to restore the comms array. We've decoded the signal... it's a coordinates telemetry package to an ancient, sector-wide weapons cache left by the Precursors. This changes everything.",
             variants: [{ showIf: { role: 'Rogue' },
                 text: "Excellent work, Captain! The Corsair scout is out of the way, and the scrap metal has allowed our engineers to restore the comms array. We've decoded the signal... it's a coordinates telemetry package to an ancient, sector-wide weapons cache left by the Precursors. This changes everything." }]
-        }
+        },
+        // By the faction that got the telemetry
+        crisisDone: {
+            federation: "The telemetry checks out, Captain. Command is already tracing the signal to the weapons cache, and they know whose work it was. The Federation stands by the people who stand by it. Your pay is through; come and see me when you're ready for the next assignment.",
+            corsairs: "That telemetry is in Corsair hands, Captain, and I know who sold it to them. You secured the probe, so I'll close the contract as agreed. Don't expect another from me. If it's work you want, Envoy Nesta keeps her door open at the Smuggler's Den on Xylo Delta.",
+            syndicate: "So Dr. Thorne got to the telemetry first, with your help. You secured the probe, so I'll close the contract as agreed. Don't expect another from me. You'll find the doctor at the Singularity Lab on Norkon Outpost."
+        },
+        beforeSummit: "I have nothing more for you today, Captain. Stay safe out there, and keep our trade routes clear."
+    },
+    delegates: {
+        summitDone: "The assembly has heard you, Captain, and the vote is counted. Put your name to the treaty and this summit is closed."
     }
 };

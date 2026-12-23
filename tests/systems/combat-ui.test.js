@@ -1,7 +1,11 @@
 import { initCombatUI, renderCombat } from '../../systems/ui/combat-ui.js';
-import { getAvailableActions } from '../../systems/combat/actions.js';
+import { getAvailableActions, ROLE_STANCES } from '../../systems/combat/actions.js';
 import { SURRENDER_OPTIONS, OFFER_OPTIONS } from '../../systems/combat/story.js';
 import { theme } from '../../data/theme.js';
+import { combatIcons } from '../../data/combat-icons.js';
+import { COMBAT_ACTIONS } from '../../data/class-kits.js';
+import { ENCOUNTERS } from '../../data/encounters.js';
+import * as companionData from '../../data/companions.js';
 import { localize, setLocale, applyLocaleToDOM } from '../../systems/theme-engine.js';
 
 jest.mock('../../systems/combat/actions.js', () => ({
@@ -13,8 +17,8 @@ const ACTIONS = [
     { id: 'attack', label: 'Attack', icon: '⚔️', ap: 1, momentum: 0, enabled: true, reason: null },
     { id: 'block', label: 'Block', icon: '🛡️', ap: 1, momentum: 0, enabled: true, reason: null },
     { id: 'power_strike', label: 'Power Strike', icon: '💥', ap: 2, momentum: 3, enabled: false, reason: 'Needs 3 Momentum' },
-    { id: 'item:Medkit', label: 'Medkit', icon: '💊', ap: 1, momentum: 0, enabled: true, reason: null },
-    { id: 'item:Grenade', label: 'Grenade', icon: '💣', ap: 1, momentum: 0, enabled: false, reason: 'Not enough AP' },
+    { id: 'item:Medkit', label: 'Medkit', icon: '💊', ap: 1, momentum: 0, target: 'ally', enabled: true, reason: null },
+    { id: 'item:Grenade', label: 'Grenade', icon: '💣', ap: 1, momentum: 0, target: 'enemy', enabled: false, reason: 'Not enough AP' },
     { id: 'order:heal', label: 'Heal', icon: '🤝', ap: 1, momentum: 0, enabled: true, reason: null }
 ];
 
@@ -152,39 +156,133 @@ describe('combat ui', () => {
             const attack = button('Attack');
             setLocale('es');
             applyLocaleToDOM();
-            expect(attack.textContent).toBe('⚔️Atacar●');
+            expect(attack.textContent).toBe('Atacar●');
             setLocale('en');
             applyLocaleToDOM();
-            expect(attack.textContent).toBe('⚔️Attack●');
+            expect(attack.textContent).toBe('Attack●');
         });
     });
 
     describe('button graphics', () => {
-        const look = (b) => [b.dataset.kind, b.querySelector('.tc-icon').textContent];
+        const look = (b) => [b.dataset.kind, b.querySelector('.tc-icon svg').dataset.icon];
         const action = (id, label, icon, over = {}) => ({ id, label, icon, ap: 1, momentum: 0, enabled: true, reason: null, ...over });
 
-        test('every action shows its own icon and is marked with its kind, which sets its color', () => {
+        test('every action shows its own art and is marked with its kind, which sets its color', () => {
             getAvailableActions.mockReturnValue([...ACTIONS, action('dodge', 'Dodge', '💨'),
-                action('stance:Vanguard', 'Vanguard', '🔄'), action('env:crane', 'Drop the crane', '🌐')]);
+                action('stance:Vanguard', 'Vanguard', '🔄'), action('env:drop_crane', 'Drop the crane', '🌐'), action('env:new', 'Something new', '🌐')]);
             renderCombat(makeCombat(), context());
-            expect(look(button('Attack'))).toEqual(['attack', '⚔️']);
-            expect(look(button('Block'))).toEqual(['block', '🛡️']);
-            expect(look(button('Dodge'))).toEqual(['dodge', '💨']);
-            expect(look(button('Power Strike'))).toEqual(['special', '💥']);
-            expect(look(button('Vanguard'))).toEqual(['stance', '🔄']);
-            expect(look(button('Drop the crane'))).toEqual(['environment', '🌐']);
+            expect(look(button('Attack'))).toEqual(['attack', 'attack']);
+            expect(look(button('Block'))).toEqual(['block', 'block']);
+            expect(look(button('Dodge'))).toEqual(['dodge', 'dodge']);
+            expect(look(button('Power Strike'))).toEqual(['special', 'power_strike']);
+            expect(look(button('Vanguard'))).toEqual(['stance', 'stance:Vanguard']);
+            expect(look(button('Drop the crane'))).toEqual(['environment', 'env:drop_crane']);
+            expect(look(button('Something new'))).toEqual(['environment', 'environment']);
+        });
+
+        test('an action without art shows its emoji', () => {
+            getAvailableActions.mockReturnValue([action('new_special', 'New Special', '🌟')]);
+            renderCombat(makeCombat(), context());
+            expect(button('New Special').querySelector('.tc-icon').textContent).toBe('🌟');
+        });
+
+        test('every move in the game has its own art, drawn in known layers', () => {
+            const orders = Object.values(companionData).flatMap(group => Object.values(group ?? {}))
+                .flatMap(companion => companion?.combat?.abilities ?? []);
+            const environment = Object.values(ENCOUNTERS).flatMap(e => e.environment ?? []);
+            expect(orders.length).toBeGreaterThan(0);
+            expect(environment.length).toBeGreaterThan(0);
+            const ids = ['attack', 'block', 'dodge', 'item', 'item:ally', 'item:enemy', 'order', 'environment', 'end',
+                ...Object.keys(COMBAT_ACTIONS), ...Object.values(ROLE_STANCES).flat().map(name => `stance:${name}`),
+                ...orders.map(id => `order:${id}`), ...environment.map(def => `env:${def.id}`),
+                ...[...SURRENDER_OPTIONS, ...OFFER_OPTIONS].map(id => `choice:${id}`)];
+            expect(ids.filter(id => !combatIcons[id])).toEqual([]);
+            Object.entries(combatIcons).forEach(([id, layers]) => {
+                expect([id, Object.keys(layers).filter(layer => !['soft', 'fill', 'line'].includes(layer))]).toEqual([id, []]);
+                Object.values(layers).forEach(d => expect(d).toMatch(/^M[\d\sMLHVCSQTAZmlhvcsqtaz.,-]+$/));
+            });
         });
 
         test('Item, Order and End Turn have icons too, and an open list keeps the color of its button', () => {
             renderCombat(makeCombat(), context());
-            expect(look(button('Item'))).toEqual(['item', theme.combatItemIcon]);
-            expect(look(button(theme.combatOrder))).toEqual(['order', theme.combatOrderIcon]);
-            expect(look(button(theme.combatEndTurn))).toEqual(['end', theme.combatEndTurnIcon]);
+            expect(look(button('Item'))).toEqual(['item', 'item']);
+            expect(look(button(theme.combatOrder))).toEqual(['order', 'order']);
+            expect(look(button(theme.combatEndTurn))).toEqual(['end', 'end']);
             expect(button('Item').getAttribute('aria-expanded')).toBe('false');
             button('Item').click();
             expect(button('Item').getAttribute('aria-expanded')).toBe('true');
             expect(root.querySelector('.tc-sublist').dataset.kind).toBe('item');
-            expect(look(button('Medkit'))).toEqual(['item', '💊']);
+            expect(look(button('Medkit'))).toEqual(['item', 'item:ally']);
+            expect(look(button('Grenade'))).toEqual(['item', 'item:enemy']);
+        });
+
+        test('the cost lights what you have and dims what you lack', () => {
+            const lit = (b) => [...b.querySelectorAll('.tc-pip')].map(pip => pip.textContent + (pip.classList.contains('tc-lit') ? '+' : '-')).join('');
+            const { player } = makeCombat();
+            renderCombat(makeCombat({ player: { ...player, ap: 1, momentum: 2 } }), context());
+            expect(lit(button('Power Strike'))).toBe('●+●-◆+◆+◆-');
+            expect(lit(button('Attack'))).toBe('●+');
+        });
+
+        describe('a special charges with Momentum', () => {
+            const strike = (enabled) => action('power_strike', 'Power Strike', '💪', { ap: 2, momentum: 3, enabled });
+            const show = (momentum, ap = 3) => {
+                getAvailableActions.mockReturnValue([action('attack', 'Attack', '⚔️'), strike(momentum >= 3 && ap >= 2)]);
+                renderCombat(makeCombat({ player: { ...makeCombat().player, ap, momentum } }), context());
+                return button('Power Strike');
+            };
+            const charge = (b) => b.style.getPropertyValue('--tc-charge');
+
+            test('the tile fills in step with it, and never past full', () => {
+                expect(charge(show(0))).toBe('0%');
+                expect(charge(show(1))).toBe('33%');
+                expect(charge(show(3))).toBe('100%');
+                expect(charge(show(5))).toBe('100%');
+                expect(charge(button('Attack'))).toBe('');
+            });
+
+            test('it flares once, on the action that fills it', () => {
+                expect(show(2).classList.contains('tc-ignite')).toBe(false);
+                expect(show(3).classList.contains('tc-ignite')).toBe(true);
+                expect(show(3).classList.contains('tc-ignite')).toBe(false);
+                show(0);
+                expect(show(4).classList.contains('tc-ignite')).toBe(true);
+            });
+        });
+
+        test('the button you just used reacts, once', () => {
+            handlers.onAction.mockImplementation(() => renderCombat(makeCombat(), context()));
+            renderCombat(makeCombat(), context());
+            button('Attack').click();
+            expect(button('Attack').classList.contains('tc-fired')).toBe(true);
+            expect(button('Block').classList.contains('tc-fired')).toBe(false);
+            renderCombat(makeCombat(), context());
+            expect(button('Attack').classList.contains('tc-fired')).toBe(false);
+        });
+
+        test('the stance you are in is marked', () => {
+            getAvailableActions.mockReturnValue([action('stance:Vanguard', 'Vanguard', '🔄'), action('stance:Berserker', 'Berserker', '🔄'), action('attack', 'Attack', '⚔️')]);
+            renderCombat(makeCombat(), context());
+            expect(['Vanguard', 'Berserker', 'Attack'].map(name => button(name).getAttribute('aria-pressed'))).toEqual(['true', 'false', null]);
+        });
+
+        test('Item and Order dim when nothing in their list can be used, and still open', () => {
+            renderCombat(makeCombat(), context());
+            expect(button('Item').classList.contains('tc-idle')).toBe(false);
+            getAvailableActions.mockReturnValue(ACTIONS.map(a => ({ ...a, enabled: false, reason: 'Not enough AP' })));
+            renderCombat(makeCombat(), context());
+            expect(button('Item').classList.contains('tc-idle')).toBe(true);
+            expect(button(theme.combatOrder).classList.contains('tc-idle')).toBe(true);
+            button('Item').click();
+            expect(button('Medkit').title).toBe('Not enough AP');
+        });
+
+        test('End Turn calls for attention only when your AP is spent', () => {
+            const end = (ap) => {
+                renderCombat(makeCombat({ player: { ...makeCombat().player, ap } }), context());
+                return button(theme.combatEndTurn).classList.contains('tc-call');
+            };
+            expect([end(2), end(0)]).toEqual([false, true]);
         });
 
         test('the cost uses the AP and Momentum symbols, and is spelled out for screen readers', () => {
@@ -205,10 +303,9 @@ describe('combat ui', () => {
         test('each choice in a surrender or an offer has its own icon and kind', () => {
             const choices = () => [...root.querySelectorAll('.tc-choice-option')].map(look);
             renderCombat(makeCombat({ pendingChoice: { kind: 'surrender', enemyUid: 'e1', options: SURRENDER_OPTIONS } }), context());
-            expect(choices()).toEqual([['spare', theme.combatChoiceSpareIcon], ['execute', theme.combatChoiceExecuteIcon],
-                ['interrogate', theme.combatChoiceInterrogateIcon]]);
+            expect(choices()).toEqual([['spare', 'choice:spare'], ['execute', 'choice:execute'], ['interrogate', 'choice:interrogate']]);
             renderCombat(makeCombat({ pendingChoice: { kind: 'offer', text: 'Deal?', options: OFFER_OPTIONS } }), context());
-            expect(choices()).toEqual([['accept', theme.combatChoiceAcceptIcon], ['decline', theme.combatChoiceDeclineIcon]]);
+            expect(choices()).toEqual([['accept', 'choice:accept'], ['decline', 'choice:decline']]);
         });
 
         test('the theme names every icon and word the buttons use', () => {

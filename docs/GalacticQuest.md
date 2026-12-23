@@ -98,6 +98,7 @@ game.js (coordinator / wiring)
     ├── cybernetics.js      ← Implant definitions & nanite mod chips
     ├── theme.js            ← Active theme vocabulary tokens ← KEY FOR GENERALIZATION
     ├── imagery.js          ← Image registry: game ID → art record (missing keys = emoji)
+    ├── combat-icons.js     ← Combat button art: action ID → SVG paths (missing keys = emoji)
     └── version.js
 ```
 
