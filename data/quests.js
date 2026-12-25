@@ -13,7 +13,8 @@ const questEntries = {
         "Energy Cell"
       ]
     },
-    "isMainStory": true,
+    "isMainStory": false,
+    "requiredPlanet": "terra_prime",
     "steps": [
       {
         "type": "encounter",
@@ -24,8 +25,7 @@ const questEntries = {
       "id": "vance",
       "name": "Captain Vance",
       "location": "Federation Command HQ (Terra Prime)"
-    },
-    "hasCustomTurnIn": true
+    }
   },
   "quest_002": {
     "id": "quest_002",
@@ -57,10 +57,12 @@ const questEntries = {
     "rewards": {
       "xp": 75,
       "items": [
-        "Plasma Rifle"
+        "Nano Stimpack",
+        "Nano Stimpack"
       ]
     },
-    "isMainStory": true,
+    "isMainStory": false,
+    "requiredPlanet": "terra_prime",
     "steps": [
       {
         "type": "encounter",
@@ -71,8 +73,7 @@ const questEntries = {
       "id": "vance",
       "name": "Captain Vance",
       "location": "Federation Command HQ (Terra Prime)"
-    },
-    "hasCustomTurnIn": true
+    }
   },
   "quest_004": {
     "id": "quest_004",
@@ -205,7 +206,6 @@ const questEntries = {
           {
             "text": "De-crypt and copy the data for Dr. Thorne (Syndicate).",
             "requires": {
-              "role": "Scientist",
               "stat": {
                 "name": "level",
                 "value": 1
@@ -344,6 +344,9 @@ const questEntries = {
               "vance": 10,
               "mercer": -20
             },
+            "setFlags": {
+              "sparky_reported": true
+            },
             "log": "You rejected Sparky and turned him over to the Federation."
           }
         ]
@@ -383,6 +386,9 @@ const questEntries = {
           {
             "text": "Turn it over to Captain Vance.",
             "nextStepIndex": 4,
+            "setFlags": {
+              "sparky_core_to_vance": true
+            },
             "rewards": {
               "items": [
                 "Nano Stimpack"
@@ -443,9 +449,9 @@ const questEntries = {
       "min": 20
     },
     "giver": {
-      "id": "nesta",
-      "name": "Envoy Nesta",
-      "location": "Smuggler's Den (Xylo Delta)"
+      "id": "vance",
+      "name": "Captain Vance",
+      "location": "Federation Command HQ (Terra Prime)"
     }
   },
   "quest_corsair_01": {
@@ -1667,7 +1673,6 @@ const questEntries = {
           {
             "text": "De-crypt and copy the data for Dr. Thorne (Syndicate).",
             "requires": {
-              "role": "Scientist",
               "stat": {
                 "name": "level",
                 "value": 1
@@ -1814,7 +1819,6 @@ const questEntries = {
           {
             "text": "De-crypt and copy the data for Dr. Thorne (Syndicate).",
             "requires": {
-              "role": "Scientist",
               "stat": {
                 "name": "level",
                 "value": 1
@@ -1961,7 +1965,6 @@ const questEntries = {
           {
             "text": "De-crypt and copy the data for Dr. Thorne (Syndicate).",
             "requires": {
-              "role": "Scientist",
               "stat": {
                 "name": "level",
                 "value": 1
@@ -3353,7 +3356,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Singularity Core Overclocked",
-        "dialogText": "Brilliant! The core is running at 300% efficiency. Dr. Thorne praises your scientific genius.",
+        "dialogText": "Brilliant! The core is running at 300% efficiency. Dr. Thorne praises your steady nerves.",
         "choices": [
           {
             "text": "Deliver core logs to Dr. Thorne.",
@@ -3479,7 +3482,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Singularity Core Overclocked",
-        "dialogText": "Brilliant! The core is running at 300% efficiency. Dr. Thorne praises your scientific genius.",
+        "dialogText": "Brilliant! The core is running at 300% efficiency. Dr. Thorne praises your light touch.",
         "choices": [
           {
             "text": "Deliver core logs to Dr. Thorne.",
@@ -4212,6 +4215,9 @@ const questEntries = {
               "vance": 10,
               "mercer": -20
             },
+            "setFlags": {
+              "sparky_reported": true
+            },
             "log": "You rejected Sparky and turned him over to the Federation."
           }
         ]
@@ -4251,6 +4257,9 @@ const questEntries = {
           {
             "text": "Turn it over to Captain Vance.",
             "nextStepIndex": 4,
+            "setFlags": {
+              "sparky_core_to_vance": true
+            },
             "rewards": {
               "items": [
                 "Nano Stimpack"
@@ -4349,6 +4358,9 @@ const questEntries = {
               "vance": 10,
               "mercer": -20
             },
+            "setFlags": {
+              "sparky_reported": true
+            },
             "log": "You rejected Sparky and turned him over to the Federation."
           }
         ]
@@ -4388,6 +4400,9 @@ const questEntries = {
           {
             "text": "Turn it over to Captain Vance.",
             "nextStepIndex": 4,
+            "setFlags": {
+              "sparky_core_to_vance": true
+            },
             "rewards": {
               "items": [
                 "Nano Stimpack"
@@ -4486,6 +4501,9 @@ const questEntries = {
               "vance": 10,
               "mercer": -20
             },
+            "setFlags": {
+              "sparky_reported": true
+            },
             "log": "You rejected Sparky and turned him over to the Federation."
           }
         ]
@@ -4525,6 +4543,9 @@ const questEntries = {
           {
             "text": "Turn it over to Captain Vance.",
             "nextStepIndex": 4,
+            "setFlags": {
+              "sparky_core_to_vance": true
+            },
             "rewards": {
               "items": [
                 "Nano Stimpack"

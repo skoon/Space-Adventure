@@ -41,6 +41,24 @@ export const npcQuestLines = {
         },
         beforeSummit: "I have nothing more for you today, Captain. Stay safe out there, and keep our trade routes clear."
     },
+    mercer: {
+        gambleDone: {
+            text: "Hot diggity! You actually got that Plasma Core! The power grid in my workshop is humming. Here's your credits, spacer. Pleasure doing business!",
+            variants: [
+                { showIf: { flag: 'sparky_reported' },
+                  text: "Federation inspectors went through my yard this morning, spacer. Funny how they knew which crates to open. Captain Vance sends you their thanks. No core, no deal, and no more favors from me. We're square." },
+                { showIf: { flag: 'sparky_core_to_vance' },
+                  text: "So the core went to Captain Vance, huh? Word travels fast in a salvage yard. I'd have paid you better, spacer. Ah, well. That's this deal done." }
+            ]
+        }
+    },
+    thorne: {
+        contractOffer: {
+            text: "Ah, our new collaborator. Welcome to the Syndicate Singularity Lab. The telemetry data you decrypted has allowed us to finalize designs for our experimental reactor. However, we require quantum chips to stabilize the singularity core. Will you contract with us to retrieve them?",
+            variants: [{ showIf: { role: 'Scientist' },
+                text: "Ah, our scientific collaborator. Welcome to the Syndicate Singularity Lab. The telemetry data you decrypted has allowed us to finalize designs for our experimental reactor. However, we require quantum chips to stabilize the singularity core. Will you contract with us to retrieve them?" }]
+        }
+    },
     delegates: {
         summitDone: "The assembly has heard you, Captain, and the vote is counted. Put your name to the treaty and this summit is closed."
     }

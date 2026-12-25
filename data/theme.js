@@ -77,6 +77,10 @@ export const theme = {
     questHandOverPrompt: "You're carrying what I need for '{quest}'. Shall I take the {items} off your hands?",
     questHandOver: "Hand over {items}",
     questHandOverLater: "Not yet",
+    questChoiceLater: "Not yet",
+    questChoiceLocked: "None of those choices is open to you yet. Meet one of the requirements shown, then come back.",
+    questFightOnPlanet: "Explore {planet} to find the fight.",
+    questFightAnywhere: "Explore to find the fight.",
     questCarryingGiver: "You're carrying enough. Talk to {giver} to hand it over.",
     questCarryingNoGiver: "You're carrying enough. Select it in your inventory to hand it in.",
     vocab: {

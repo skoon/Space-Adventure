@@ -33,7 +33,7 @@ describe('storyXp on the real story data', () => {
 
     test('lists the main-story quests the chain leaves out, none of them on the chain', () => {
         const left = excludedMainStory();
-        expect(left.map(q => q.id)).toEqual(expect.arrayContaining(['story_act1', 'quest_001', 'quest_003']));
+        expect(left.map(q => q.id)).toEqual(['story_act1']);
         left.forEach(q => expect(CHAIN_IDS).not.toContain(q.id));
     });
 

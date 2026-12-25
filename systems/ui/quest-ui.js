@@ -3,16 +3,18 @@
  * Handles quest log rendering and interactions
  */
 
-import { getCollectStatus } from '../quests.js';
+import { getCollectStatus, isFightWaiting } from '../quests.js';
 import { tToken } from '../theme-engine.js';
 
 let state;
 let quests;
+let locations;
 let currentQuestTab = "active";
 
 export function initQuestUI(deps) {
     state = deps.state;
     quests = deps.data.quests;
+    locations = deps.data.locations;
 }
 
 /**
@@ -112,7 +114,11 @@ export function renderQuestList() {
                     }
                 }
 
-                if (targetAmount === undefined || targetTarget === undefined) {
+                if (isFightWaiting(questId)) {
+                    const planet = locations[quest.requiredPlanet]?.name;
+                    const hint = planet ? tToken('questFightOnPlanet').replace('{planet}', planet) : tToken('questFightAnywhere');
+                    progressText = `<div class="mt-2 text-sm text-yellow-400 font-bold font-mono">⚔️ ${hint}</div>`;
+                } else if (targetAmount === undefined || targetTarget === undefined) {
                     progressText = `
                         <div class="mt-2 text-sm text-gray-400 italic">
                             Objective: Proceed with the storyline.

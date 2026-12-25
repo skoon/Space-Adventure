@@ -13,11 +13,7 @@ const PATHS = {
     corsairs: { act2: 'story_act2_cor', giver: 'nesta', planet: 'xylo_delta', finale: 'act2_cor_finale', picks: /sell the telemetry|CORSAIRS ALIGNED/i },
     syndicate: { act2: 'story_act2_syn', giver: 'thorne', planet: 'norkon_outpost', finale: 'act2_syn_finale', picks: /De-?crypt|SYNDICATE ALIGNED/i }
 };
-const RUNS = [
-    ['Warrior', 'federation'], ['Warrior', 'corsairs'],
-    ['Rogue', 'federation'], ['Rogue', 'corsairs'],
-    ['Scientist', 'federation'], ['Scientist', 'corsairs'], ['Scientist', 'syndicate']
-];
+const RUNS = ['Warrior', 'Rogue', 'Scientist'].flatMap(role => Object.keys(PATHS).map(faction => [role, faction]));
 const CLOSES = /Close\)|Not yet|Not just yet|Later|need a moment|return shortly|must decline|still working/i;
 
 describe('playing the main story through its quest givers', () => {

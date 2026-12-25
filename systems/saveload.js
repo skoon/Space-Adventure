@@ -5,6 +5,7 @@
 
 import { restoreSavedRarityItems } from './rarity.js';
 import { restoreSavedUpgradedItems } from './upgrades.js';
+import { restoreBounties } from './quests.js';
 
 // State object reference
 let state;
@@ -190,6 +191,8 @@ export function loadGame(slot) {
         // Restore dynamic upgraded items in catalog
         restoreSavedUpgradedItems(state.inventory, state.character?.equipment);
         
+        restoreBounties(state.character);
+
         // Retroactive skill points setup
         state.character.unlockedSkills = state.character.unlockedSkills || [];
         if (state.character.skillPoints === undefined) {

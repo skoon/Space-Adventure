@@ -34,6 +34,28 @@ export function initQuests(dependencies) {
     showDialog = deps.ui.showDialog;
 }
 
+const FACTION_LEADERS = { federation: 'vance', corsairs: 'nesta', syndicate: 'thorne' };
+
+let lastOfferedFight = null;
+
+/**
+ * A quest's id without its class: story_act3 for story_act3_warrior
+ */
+export function getBaseQuestId(questId) {
+    return questId.replace(/_(warrior|rogue|scientist)$/, "");
+}
+
+/**
+ * Who stands at an NPC's post. The faction that holds sway puts its leader in its rivals' places,
+ * but an NPC the player still has a quest from stays until it is closed.
+ */
+export function getNpcAtPost(npcId) {
+    const ruler = FACTION_LEADERS[state.worldFlags?.factionSway];
+    if (!ruler || !Object.values(FACTION_LEADERS).includes(npcId)) return npcId;
+    const hasOpenQuest = Object.keys(state.character?.activeQuests || {}).some(id => quests[id]?.giver?.id === npcId);
+    return hasOpenQuest ? npcId : ruler;
+}
+
 /**
  * Map questId to class specific quest variant if it exists
  */
@@ -60,8 +82,8 @@ export function acceptQuest(questId) {
 
     // Prerequisite checks for main story quests to prevent sequence breaking
     if (quest.isMainStory) {
-        const baseId = mappedQuestId.replace(/_(warrior|rogue|scientist)$/, "");
-        
+        const baseId = getBaseQuestId(mappedQuestId);
+
         if (baseId === "quest_branch_01") {
             const hasStory01 = state.character.completedQuests.some(q => q.startsWith("story_01"));
             if (!hasStory01) {
@@ -86,6 +108,7 @@ export function acceptQuest(questId) {
     }
 
     state.character.activeQuests[mappedQuestId] = { progress: 0, currentStep: 0 };
+    if (quest.isDynamic) state.character.bounties = { ...state.character.bounties, [mappedQuestId]: quest };
     addLog(`[!] Quest Accepted: ${quest.title}`);
     showSaveMessage(`Quest Accepted: ${quest.title}`);
 
@@ -320,15 +343,20 @@ export function completeQuest(questId) {
 
     updateUI();
 
-    // Storyline successor quest auto-accept
-    if (state.character.storyline && state.character.storyline.nextQuestId) {
-        const nextQuestId = state.character.storyline.nextQuestId;
+    // Storyline successor quest auto-accept, once the quest it follows is done
+    const nextQuestId = state.character.storyline?.nextQuestId;
+    if (nextQuestId && leadsTo(quest, nextQuestId)) {
         delete state.character.storyline.nextQuestId;
         addLog(`[!] Continuing storyline...`);
         setTimeout(() => {
             acceptQuest(nextQuestId);
         }, 1000);
     }
+}
+
+function leadsTo(quest, nextQuestId) {
+    const choices = (quest.steps || []).flatMap(step => step.choices || []);
+    return choices.some(choice => Object.values(choice.successorQuests || {}).includes(nextQuestId));
 }
 
 /**
@@ -655,6 +683,11 @@ function showBranchingChoiceDialog(questId, step) {
         };
     });
 
+    // Without this, a choice the player meets no requirement for could not be closed.
+    if (dialogOptions.length > 0 && dialogOptions.every(option => option.disabled)) {
+        dialogOptions.push({ text: deps.theme.tToken('questChoiceLater'), action: () => addLog(deps.theme.tToken('questChoiceLocked')) });
+    }
+
     const resolvedPrompt = resolveVariantText(step.dialogTextVariants, step.dialogText) || "Choose your path:";
     showDialog(step.dialogTitle || "Choice Required", resolvedPrompt, dialogOptions);
 }
@@ -754,6 +787,7 @@ export function offerEncounter(questId) {
         throw new Error(`offerEncounter: encounter '${encounterId}' needs a title and briefing`);
     }
 
+    lastOfferedFight = questId;
     showDialog(encounter.title, encounter.briefing, [
         { text: deps.theme.tToken('combatEngage'), action: () => deps.combat.startEncounter(encounterId, { questId }) },
         { text: deps.theme.tToken('combatNotYet'), action: () => addLog('The fight waits; explore to engage.') }
@@ -761,18 +795,26 @@ export function offerEncounter(questId) {
 }
 
 /**
- * The first active quest with a fight waiting at this location, or null.
+ * Whether an active quest waits for a fight that exploring brings up.
  * Branching quests are excluded: they offer their fight at their NPC.
+ */
+export function isFightWaiting(questId) {
+    const quest = quests[questId];
+    const activeQuest = state.character.activeQuests[questId];
+    if (!quest?.steps || isSpecialBranchingQuest(questId)) return false;
+    return getStepEncounterId(quest.steps[activeQuest.currentStep || 0], activeQuest) !== null;
+}
+
+/**
+ * An active quest with a fight waiting at this location, or null.
+ * They take turns: after a fight was offered, the next one comes up.
  */
 export function getPendingEncounter(locationId) {
     if (!state.character) return null;
-    for (const [questId, activeQuest] of Object.entries(state.character.activeQuests)) {
-        const quest = quests[questId];
-        if (!quest || !quest.steps || isSpecialBranchingQuest(questId)) continue;
-        if (quest.requiredPlanet && quest.requiredPlanet !== locationId) continue;
-        if (getStepEncounterId(quest.steps[activeQuest.currentStep || 0], activeQuest)) return { questId };
-    }
-    return null;
+    const waiting = Object.keys(state.character.activeQuests)
+        .filter(id => isFightWaiting(id) && isOnQuestPlanet(quests[id], locationId));
+    if (waiting.length === 0) return null;
+    return { questId: waiting[(waiting.indexOf(lastOfferedFight) + 1) % waiting.length] };
 }
 
 /**
@@ -844,11 +886,12 @@ export function evaluateChoice(questId, choiceIndex) {
     }
 
     addLog(`Choice selected: ${choice.text}`);
+    const isFinale = getBaseQuestId(questId) === "story_act3";
 
     // Helper to apply all choice consequences
     const applyChoiceConsequences = (nextStepVal) => {
         // Track world flags for Act III endings
-        if (questId === "story_act3" && currentStepIndex === 0 && state.worldFlags) {
+        if (isFinale && currentStepIndex === 0 && state.worldFlags) {
             if (nextStepVal === 1) {
                 state.worldFlags.endingReached = "federation";
                 state.worldFlags.factionSway = "federation";
@@ -865,7 +908,7 @@ export function evaluateChoice(questId, choiceIndex) {
         }
 
         // Intercept Act III ending sequence to trigger the theatrical epilogue crawl
-        if (questId === "story_act3" && nextStepVal === 5 && state.character.storyline && !state.character.storyline.crawled) {
+        if (isFinale && nextStepVal === 5 && state.character.storyline && !state.character.storyline.crawled) {
             let endingType = "coalition";
             if (currentStepIndex === 1) endingType = "federation";
             else if (currentStepIndex === 2) endingType = "corsairs";
@@ -1156,7 +1199,7 @@ export function generateDynamicQuest(locationId) {
             items: ["Scrap Metal", "Rusty Pipe"]
         },
         xylo_delta: {
-            enemies: ["Xenobot", "Plasmavore"],
+            enemies: ["Plasmavore"],
             items: ["Sand Sample", "Ancient Shard"]
         },
         nebula_outpost: {
@@ -1164,8 +1207,20 @@ export function generateDynamicQuest(locationId) {
             items: ["Data Chip", "Alien Alloy"]
         },
         norkon_outpost: {
-            enemies: ["Xenobot", "Void Corsair Reaver"],
+            enemies: ["Void Corsair Reaver", "Corsair Gunner"],
             items: ["Data Chip", "Energy Cell"]
+        },
+        inferno_ix: {
+            enemies: ["Magma Elemental"],
+            items: ["Titanium Ingot", "Scrap Metal"]
+        },
+        crio_prime: {
+            enemies: ["Frost parasite"],
+            items: ["Alien Crystal", "Bio-Gel"]
+        },
+        galactic_nexus: {
+            enemies: ["Corsair Gunner", "Corsair Medic"],
+            items: ["Data Chip", "Scrap Metal"]
         }
     };
     
@@ -1213,6 +1268,13 @@ export function generateDynamicQuest(locationId) {
 }
 
 /**
+ * Bounties are made up during play, so a save brings the accepted ones along.
+ */
+export function restoreBounties(character) {
+    if (character.bounties) Object.assign(quests, character.bounties);
+}
+
+/**
  * Get available quests for the Job Board on the current location
  */
 export function getJobBoardQuests() {
@@ -1227,6 +1289,7 @@ export function getJobBoardQuests() {
         if (state.character.activeQuests[q.id] || state.character.completedQuests.includes(q.id)) return false;
         if (q.requiredPlanet && q.requiredPlanet !== currentLocation) return false;
         if (q.derelictOnly) return false;
+        if (q.giver && getNpcAtPost(q.giver.id) !== q.giver.id) return false;
 
         // Loyalty quests are accepted directly in the Crew Cabin UI
         if (q.id.startsWith("loyalty_")) return false;

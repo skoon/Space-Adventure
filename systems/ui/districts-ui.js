@@ -4,7 +4,7 @@
  */
 
 import { showDialogue, hideDialogue } from './dialogue-ui.js';
-import { acceptQuest, completeQuest, getRoleQuestId, resolveVariantText, resolveDialogText, getCollectStatus, getHandOverQuest, handOverQuestItems, getWaitingChoice, resumeChoice } from '../quests.js';
+import { acceptQuest, completeQuest, getRoleQuestId, getBaseQuestId, getNpcAtPost, resolveVariantText, resolveDialogText, getCollectStatus, getHandOverQuest, handOverQuestItems, getWaitingChoice, resumeChoice } from '../quests.js';
 import { t, tToken } from '../theme-engine.js';
 import { npcReactions, npcQuestLines } from '../../data/npc_reactions.js';
 import { unlockCodexEntry } from '../codex.js';
@@ -134,17 +134,7 @@ export function renderDistricts() {
         let badgeHtml = "";
 
         if (dist.npc) {
-            let npcId = dist.npc;
-            if (state.worldFlags && state.worldFlags.factionSway) {
-                const sway = state.worldFlags.factionSway;
-                if (sway === "federation") {
-                    if (npcId === "nesta" || npcId === "thorne") npcId = "vance";
-                } else if (sway === "corsairs") {
-                    if (npcId === "vance" || npcId === "thorne") npcId = "nesta";
-                } else if (sway === "syndicate") {
-                    if (npcId === "vance" || npcId === "nesta") npcId = "thorne";
-                }
-            }
+            const npcId = getNpcAtPost(dist.npc);
             const npcName = NPC_NAMES[npcId] || npcId;
             
             // Determine if NPC has any quest status
@@ -152,11 +142,11 @@ export function renderDistricts() {
             let statusText = "";
             let badgeClass = "";
 
-            if (state.character) {
+            // A leader who took over this post only handles quests at home.
+            if (state.character && npcId === dist.npc) {
                 // The story checks below use base ids; the player's quests carry their class (story_01_warrior).
-                const baseId = (id) => id.replace(/_(warrior|rogue|scientist)$/, "");
-                const active = Object.fromEntries(Object.entries(state.character.activeQuests).map(([id, q]) => [baseId(id), q]));
-                const completed = state.character.completedQuests.map(baseId);
+                const active = Object.fromEntries(Object.entries(state.character.activeQuests).map(([id, q]) => [getBaseQuestId(id), q]));
+                const completed = state.character.completedQuests.map(getBaseQuestId);
 
                 // Quest 1: The Awakening (Vance)
                 if (npcId === "vance") {
@@ -587,7 +577,6 @@ export function talkToNPC(npcId) {
                     },
                     {
                         text: "[SYNDICATE] Refuse and decrypt the data for Dr. Elyse Thorne.",
-                        disabled: state.character.role !== "Scientist",
                         action: () => {
                             import('../quests.js').then(m => {
                                 m.evaluateChoice(questBranch01Id, 2);
@@ -677,7 +666,7 @@ export function talkToNPC(npcId) {
         }
         // State 11: General / Free Roam
         else {
-            const hasFedEnding = completed.includes(storyAct3Id) && state.character.storyline?.alignment === "federation";
+            const hasFedEnding = completed.includes(storyAct3Id) && state.worldFlags?.endingReached === "federation";
             const greeting = hasFedEnding 
                 ? "Ah, hero of the Federation! Order has been established, and security reigns. Thank you for your service, Captain."
                 : completed.includes(storyAct3Id)
@@ -757,7 +746,7 @@ export function talkToNPC(npcId) {
         }
         // State 5: General / Free Roam / Other Alignments
         else {
-            const hasCorsairEnding = completed.includes(storyAct3Id) && state.character.storyline?.alignment === "corsairs";
+            const hasCorsairEnding = completed.includes(storyAct3Id) && state.worldFlags?.endingReached === "corsairs";
             const greeting = hasCorsairEnding 
                 ? "The galaxy is free, Captain! No Federation blockades, no corporate rules. Keep flying the skull flag, legend!"
                 : "Welcome to Corsair space. Keep your weapons hot and your scanners sharp, freelancer.";
@@ -774,7 +763,7 @@ export function talkToNPC(npcId) {
         if (completed.includes(questBranch01Id) && state.character.storyline?.alignment === "syndicate" && !active[storyAct2SynId] && !completed.includes(storyAct2SynId)) {
             showDialogue(
                 "Dr. Elyse Thorne",
-                "Ah, our scientific collaborator. Welcome to the Syndicate Singularity Lab. The telemetry data you decrypted has allowed us to finalize designs for our experimental reactor. However, we require quantum chips to stabilize the singularity core. Will you contract with us to retrieve them?",
+                resolveDialogText(npcQuestLines.thorne.contractOffer),
                 [
                     {
                         text: "Accept Mission: Act II: Syndicate Contract",
@@ -835,7 +824,7 @@ export function talkToNPC(npcId) {
         }
         // State 5: General / Free Roam
         else {
-            const hasSynEnding = completed.includes("story_act3") && state.character.storyline?.alignment === "syndicate";
+            const hasSynEnding = completed.includes(storyAct3Id) && state.worldFlags?.endingReached === "syndicate";
             const greeting = hasSynEnding 
                 ? "The Singularity is complete, Captain. Organic consciousness has merged with the cybernetic network. We are one. We are harmonious."
                 : "The singularity is a delicate mathematical equation. Please do not touch the consoles.";
@@ -909,12 +898,13 @@ export function talkToNPC(npcId) {
         // Sparky handles quest_branch_02
         if (active[questBranch02Id] && active[questBranch02Id].readyToTurnIn) {
             active[questBranch02Id].turnedInByNpc = true;
+            const { sparky_reported, sparky_core_to_vance } = state.character.storyline?.variables || {};
             showDialogue(
                 "Jax 'Sparky' Mercer",
-                "Hot diggity! You actually got that Plasma Core! The power grid in my workshop is humming. Here's your credits, spacer. Pleasure doing business!",
+                resolveDialogText(npcQuestLines.mercer.gambleDone),
                 [
                     {
-                        text: "Turn in Plasma Core",
+                        text: sparky_reported || sparky_core_to_vance ? "Close the deal" : "Turn in Plasma Core",
                         action: () => {
                             completeQuest(questBranch02Id);
                             hideDialogue();

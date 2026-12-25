@@ -155,9 +155,10 @@ describe('quest references', () => {
 });
 
 describe('kill steps converted to encounter steps', () => {
-    test('quest_001 and quest_003 have one encounter step each', () => {
+    test('quest_001 and quest_003 are side jobs with one encounter step each', () => {
         expect(quests.quest_001.steps).toEqual([{ type: 'encounter', encounter: 'q001_landing_zone' }]);
         expect(quests.quest_003.steps).toEqual([{ type: 'encounter', encounter: 'q003_plasmavore_nest' }]);
+        expect([quests.quest_001.isMainStory, quests.quest_003.isMainStory]).toEqual([false, false]);
     });
 
     test.each(Object.entries(CONVERTED))('%s step 0 is the encounter %s', (questId, encounterId) => {
