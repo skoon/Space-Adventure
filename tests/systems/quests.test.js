@@ -34,7 +34,7 @@ const mockQuestsData = {
                 target: "Xenobot",
                 amount: 1,
                 rewards: { xp: 20 },
-                dialog: { title: "Step 1 Done", text: "Nice job." }
+                dialog: { title: "Step 1 Done", speaker: "Vance", text: "Nice job." }
             },
             {
                 type: "collect",
@@ -126,7 +126,7 @@ describe('Quest System', () => {
         
         // Step 1 reward should be granted, dialog shown, and advanced to step 1 (0-indexed -> step 1 is the 2nd step)
         expect(mockState.character.xp).toBe(20); // Step 1 XP
-        expect(mockUi.showDialog).toHaveBeenCalledWith('Step 1 Done', 'Nice job.');
+        expect(mockUi.showDialog).toHaveBeenCalledWith('Step 1 Done', 'Nice job.', [], { speaker: 'Vance' });
         expect(mockState.character.activeQuests['quest_multi'].currentStep).toBe(1);
         expect(mockState.character.activeQuests['quest_multi'].progress).toBe(0);
 
@@ -135,7 +135,7 @@ describe('Quest System', () => {
 
         // Step 2 reward should be granted, dialog shown, and entire quest completed
         expect(mockState.inventory).toContain('Energy Cell'); // Step 2 Item
-        expect(mockUi.showDialog).toHaveBeenCalledWith('Step 2 Done', 'Finished.');
+        expect(mockUi.showDialog).toHaveBeenCalledWith('Step 2 Done', 'Finished.', [], { speaker: undefined });
         
         // Final quest rewards should also be granted!
         expect(mockState.character.xp).toBe(20 + 100); // 20 (step 1) + 100 (quest end)
@@ -184,6 +184,10 @@ describe('checkChoiceRequirements — flags', () => {
         mockState.character.npcs = {};
     });
 
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     test('truthy shorthand: flag string', () => {
         expect(checkChoiceRequirements({ flag: 'spared_queen' })).toBe(false);
         mockState.character.storyline.variables.spared_queen = true;
@@ -208,11 +212,13 @@ describe('checkChoiceRequirements — flags', () => {
         expect(checkChoiceRequirements({ flag: { name: 'nope', op: '>=', value: 1 } })).toBe(false);
     });
 
-    test('unknown op fails closed and warns', () => {
+    test('unknown op fails closed and warns in the console, not in the player log', () => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
         mockState.character.storyline.variables.civ = 3;
         mockUi.addLog.mockClear();
         expect(checkChoiceRequirements({ flag: { name: 'civ', op: '<>', value: 3 } })).toBe(false);
-        expect(mockUi.addLog).toHaveBeenCalled();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("unknown operator '<>'"));
+        expect(mockUi.addLog).not.toHaveBeenCalled();
     });
 
     test('memoryFlag reads any NPC memoryFlags', () => {
@@ -263,6 +269,17 @@ describe('flag writes', () => {
         mockState.character.npcs = {};
     });
 
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test('flags are internal: writing them says nothing in the player log', () => {
+        mockUi.addLog.mockClear();
+        applyQuestFlagWrites({ setFlags: { xylar_escaped: true }, incFlags: { civ: 1 } });
+        expect(mockState.character.storyline.variables).toEqual({ xylar_escaped: true, civ: 1 });
+        expect(mockUi.addLog).not.toHaveBeenCalled();
+    });
+
     test('setFlags assigns literals', () => {
         applyQuestFlagWrites({ setFlags: { spared_queen: true, alliance: 'fed' } });
         expect(mockState.character.storyline.variables.spared_queen).toBe(true);
@@ -276,12 +293,14 @@ describe('flag writes', () => {
         expect(mockState.character.storyline.variables.civ).toBe(3);
     });
 
-    test('incFlags on non-numeric resets to 0 and warns', () => {
+    test('incFlags on non-numeric resets to 0 and warns in the console, not in the player log', () => {
+        const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
         mockState.character.storyline.variables.civ = 'oops';
         mockUi.addLog.mockClear();
         applyQuestFlagWrites({ incFlags: { civ: 1 } });
         expect(mockState.character.storyline.variables.civ).toBe(1);
-        expect(mockUi.addLog).toHaveBeenCalledWith(expect.stringContaining('non-numeric'));
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("non-numeric 'civ'"));
+        expect(mockUi.addLog).not.toHaveBeenCalled();
     });
 });
 
@@ -349,7 +368,7 @@ describe('reactive dialog wiring', () => {
         };
         mockState.character.activeQuests.quest_variant = { progress: 1, currentStep: 0 };
         completeStep('quest_variant');
-        expect(mockUi.showDialog).toHaveBeenCalledWith('Aftermath', 'bows');
+        expect(mockUi.showDialog).toHaveBeenCalledWith('Aftermath', 'bows', [], { speaker: undefined });
     });
 });
 

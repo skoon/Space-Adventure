@@ -6,6 +6,7 @@
 
 import { t } from '../theme-engine.js';
 import { unlockCodexEntry } from '../codex.js';
+import { bosses } from '../../data/enemies.js';
 import { getAudioManager } from '../audio.js';
 
 let state;
@@ -77,31 +78,41 @@ const NPCS = {
     }
 };
 
+// These corsairs have no art of their own, so they share the Raider's.
+const CORSAIR = {
+    faction: "Void Corsairs",
+    avatar: "🏴‍☠️",
+    factionClass: "text-red-400 border-red-900/50",
+    art: { kind: "enemy", id: "Void Corsair Raider" }
+};
+
 /**
- * Enemies who speak, by the exact name data/encounters.js gives the speaker.
- * `art` points into data/imagery.js; the Reaver and the vault have no art of their own.
+ * What an enemy's panel shows beyond the defaults in enemySpeaker(), by the name
+ * data/enemies.js or a speaker in data/encounters.js or data/quests.js gives them. `key` is for those with a voice.
  */
 const ENEMIES = {
     "Overlord Xylar": {
         key: "overlord_xylar",
         faction: "Mercenary Army",
         avatar: "😈",
-        factionClass: "text-red-400 border-red-900/50",
-        art: { kind: "boss", id: "boss_terra" }
+        factionClass: "text-red-400 border-red-900/50"
     },
-    "Corsair Reaver": {
-        key: "corsair_reaver",
-        faction: "Void Corsairs",
-        avatar: "🏴‍☠️",
-        factionClass: "text-red-400 border-red-900/50",
-        art: { kind: "enemy", id: "Void Corsair Raider" }
-    },
+    "Corsair Reaver": { ...CORSAIR, key: "corsair_reaver" },
+    "Void Corsair Reaver": CORSAIR,
+    "Corsair Gunner": CORSAIR,
+    "Smuggler Captain": CORSAIR,
+    "Void Corsair Bounty Hunter": CORSAIR,
     "Vault Security": {
         key: "vault_security",
         faction: "Federation",
         avatar: "🚨",
         factionClass: "text-blue-400 border-blue-900/50",
         art: { kind: "enemy", id: "Security Sentinel" }
+    },
+    "Federation Patrol Cruiser": {
+        faction: "Federation",
+        avatar: "🚀",
+        factionClass: "text-blue-400 border-blue-900/50"
     }
 };
 
@@ -163,13 +174,40 @@ function findNpc(text) {
 }
 
 /**
- * Determine the speaker: an enemy by name, else whoever the title names, else whoever the text names
+ * The panel of an enemy. Creatures and machines have no faction.
  */
-function identifySpeaker(title, text) {
-    if (Object.hasOwn(ENEMIES, title)) return { ...ENEMIES[title], name: title, isEnemy: true };
+function enemySpeaker(name) {
+    const boss = bosses.find(b => b.name === name);
+    const defaults = boss
+        ? { avatar: "💀", art: { kind: "boss", id: boss.id } }
+        : { avatar: "👾", art: { kind: "enemy", id: name } };
+    return { ...defaults, ...ENEMIES[name], name, isEnemy: true };
+}
 
-    const npc = findNpc(title) || findNpc(text) || { ...NPCS.generic, key: "generic" };
+/**
+ * The enemy or else the character a name or a title stands for, or null
+ */
+function findSpeaker(name) {
+    if (Object.hasOwn(ENEMIES, name)) return enemySpeaker(name);
+    const npc = findNpc(name);
+    return npc && npcSpeaker(npc);
+}
+
+function npcSpeaker(npc) {
     return { ...npc, art: { kind: "npc", id: npc.key } };
+}
+
+/**
+ * Determine the speaker: the given enemy or speaker, else whoever the title names, else whoever the text names
+ */
+function identifySpeaker(title, text, { enemy, speaker }) {
+    if (enemy) return enemySpeaker(enemy);
+    if (speaker) {
+        const named = findSpeaker(speaker);
+        if (!named) throw new Error(`Unknown dialogue speaker: ${speaker}`);
+        return named;
+    }
+    return findSpeaker(title) || npcSpeaker(findNpc(text) || { ...NPCS.generic, key: "generic" });
 }
 
 /**
@@ -213,8 +251,10 @@ export function getDialogueGeneration() {
 
 /**
  * Show the immersive dialogue overlay
+ * @param {{ enemy?: string|null, speaker?: string }} [about] who to show: the enemy a fight is about, or the speaker
+ *   by name. Without either, the title and the text decide.
  */
-export function showDialogue(title, text, options = []) {
+export function showDialogue(title, text, options = [], about = {}) {
     const overlay = document.getElementById("dialogueOverlay");
     if (!overlay) return;
     dialogueGeneration++;
@@ -229,7 +269,7 @@ export function showDialogue(title, text, options = []) {
     }
 
     // Identify speaker and active mood
-    const speaker = identifySpeaker(title, text);
+    const speaker = identifySpeaker(title, text, about);
     if (!speaker.isEnemy) unlockCodexEntry(speaker.key); // an enemy's entry is earned by beating them
     getAudioManager()?.playVoice(speaker.key);
     const mood = speaker.isEnemy ? HOSTILE_MOOD : getMood(speaker.key);
@@ -247,14 +287,15 @@ export function showDialogue(title, text, options = []) {
             npcAvatar.textContent = speaker.avatar;
         }
     }
-    // An enemy speaks during their fight, which already has its own scene.
+    // An enemy leaves the viewscreen alone: their fight has its own scene.
     if (!speaker.isEnemy && deps && deps.ui && deps.ui.setScene) {
         deps.ui.setScene({ kind: 'npc', id: speaker.key, label: speaker.name, sub: speaker.faction, emoji: speaker.avatar });
     }
     if (npcName) npcName.textContent = t(speaker.name);
     
     if (npcFaction) {
-        npcFaction.textContent = t(speaker.faction).toUpperCase();
+        npcFaction.style.display = speaker.faction ? "" : "none";
+        npcFaction.textContent = t(speaker.faction || "").toUpperCase();
         npcFaction.className = `dialogue-npc-faction border px-2 py-0.5 rounded text-xs font-semibold tracking-wider ${speaker.factionClass}`;
     }
     

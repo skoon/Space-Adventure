@@ -1,6 +1,6 @@
 /** @jest-environment node */
 import {
-    GROUP_BUDGET, BOSS_ADD_SCALE, scaleEnemy, scaleBoss, buildWave, createCombatState
+    GROUP_BUDGET, BOSS_ADD_SCALE, scaleEnemy, scaleBoss, buildWave, createCombatState, leadEnemyName
 } from '../../../systems/combat/encounter.js';
 import { COMPANIONS } from '../../../data/companions.js';
 import { enemies as realEnemies, bosses as realBosses } from '../../../data/enemies.js';
@@ -33,6 +33,21 @@ const mkCtx = (extra = {}) => ({
 });
 
 const HALF = () => 0.5;
+
+describe('leadEnemyName', () => {
+    test.each([
+        ['the leader, wherever it stands', { enemies: ['Grunt', 'Medic'], leader: { enemy: 1, hp: 1, attack: 1 } }, 'Medic'],
+        ['a leader in a later wave', { waves: [['Grunt'], ['Grunt', 'Medic']], leader: { wave: 1, enemy: 1, hp: 1, attack: 1 } }, 'Medic'],
+        ['the first enemy without a leader', { enemies: ['Grunt', 'Medic'] }, 'Grunt'],
+        ['the first enemy of the first wave without a leader', { waves: [['Medic'], ['Grunt']] }, 'Medic']
+    ])('names %s', (_case, def, expected) => {
+        expect(leadEnemyName(def)).toBe(expected);
+    });
+
+    test('a definition without enemies throws', () => {
+        expect(() => leadEnemyName({ enemies: [] })).toThrow('empty wave');
+    });
+});
 
 describe('scaleEnemy / scaleBoss', () => {
     test('level 1, hazard 1, difficulty 1, variance rng 0.5 -> template stats', () => {

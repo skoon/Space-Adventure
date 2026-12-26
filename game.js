@@ -375,7 +375,7 @@ function initializeGame() {
 let situationRollStarted = false;
 let situationOptionRunning = false;
 
-function showSituationCard(title, text, options) {
+function showSituationCard(title, text, options, about) {
   showDialogue(title, text, options.map(option => ({
     ...option,
     action: () => {
@@ -388,7 +388,7 @@ function showSituationCard(title, text, options) {
       }
       if (!situationRollStarted) hideDialogue();
     }
-  })));
+  })), about);
 }
 
 // A roll from inside a fight is already in the combat log as text. Animating it would close whatever dialog opens next.

@@ -151,6 +151,13 @@ function leaderFrom(def, waves) {
     return leader;
 }
 
+/** The enemy that stands for the encounter: its leader, or the first enemy when it has none. */
+export function leadEnemyName(def) {
+    const waves = validateDef(def);
+    const { wave, enemy } = leaderFrom(def, waves) || { wave: 0, enemy: 0 };
+    return waves[wave][enemy];
+}
+
 function createPlayer(context, enemies, rng) {
     const reflex = context.cybernetics.reflexBoosters && rng() < REFLEX_CHANCE ? 1 : 0;
     return {

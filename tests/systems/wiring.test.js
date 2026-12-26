@@ -168,11 +168,13 @@ describe('game.js wiring', () => {
         expect(overlay().style.display).toBe('flex');
         expect(state.combat).toBeNull();
         expect(choiceButton('Sneak past')).toBeDefined();
+        const met = document.getElementById('dialogueNpcName').textContent;
         choiceButton('Fight').click();
 
         expect(overlay().style.display).toBe('none');
         expect(state.gameState).toBe('combat');
         expect(RANDOM_GROUPS.terra_prime.map(g => g.id)).toContain(state.combat.encounterId);
+        expect(met).toBe(state.combat.enemies[0].name);
         expect(state.combat.ambushed).toBe(false);
         expect(document.querySelector('#combatRoot .tc-screen')).not.toBeNull();
     });
@@ -375,11 +377,13 @@ describe('game.js wiring', () => {
             jest.advanceTimersByTime(200);
             choiceButton('Engage').click();
             expect(state.combat.encounterId).toBe(steps[0].encounter);
+            const foe = state.combat.enemies[0].name;
             loseFight();
             jest.advanceTimersByTime(200);
 
             expect(overlay().style.display).toBe('flex');
             expect(document.getElementById('dialogueTextBody').textContent).toContain(onLose.text);
+            expect(document.getElementById('dialogueNpcName').textContent).toBe(foe);
             expect(steps[1].type).toBe('choice');
             expect(dialogueTitle()).not.toBe(steps[1].dialogTitle.toUpperCase());
 

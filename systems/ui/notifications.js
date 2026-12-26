@@ -125,8 +125,9 @@ function processDialogQueue() {
 
 /**
  * Show dialog modal (Queues the request)
+ * @param {{ enemy?: string|null, speaker?: string }} [about] see showDialogue
  */
-export function showDialog(title, text, options = []) {
+export function showDialog(title, text, options = [], about = {}) {
     const combined = `${title} ${text}`.toLowerCase();
     
     // Explicitly exclude system save/load screens from the premium narrative overlay
@@ -162,7 +163,7 @@ export function showDialog(title, text, options = []) {
         });
         
         const finalOpts = finalOptions.length > 0 ? finalOptions : [{ text: "Continue", action: hideDialogue }];
-        showDialogue(title, text, finalOpts);
+        showDialogue(title, text, finalOpts, about);
         return;
     }
 

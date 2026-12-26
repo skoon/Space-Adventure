@@ -5,6 +5,7 @@
 
 import { items } from '../data/items.js';
 import { ENCOUNTERS } from '../data/encounters.js';
+import { leadEnemyName } from './combat/encounter.js';
 import { IMPLANTS, getModStatsBonus } from './cybernetics.js';
 import { getSpecializationPassiveBonus } from './skills.js';
 
@@ -245,7 +246,7 @@ export function completeStep(questId) {
 
     // Show Dialog (only if not a choice step, choice steps handle dialog rendering themselves)
     if (step.dialog && showDialog && step.type !== 'choice') {
-        showDialog(step.dialog.title, resolveDialogText(step.dialog));
+        showDialog(step.dialog.title, resolveDialogText(step.dialog), [], { speaker: step.dialog.speaker });
     }
 
     applyQuestFlagWrites(step);
@@ -427,7 +428,7 @@ export function getFlag(name) {
 }
 
 /**
- * Compare two values with a named operator. Returns false + logs on unknown op.
+ * Compare two values with a named operator. Returns false + warns in the console on unknown op.
  */
 function compareOp(a, op, b) {
     switch (op) {
@@ -438,7 +439,7 @@ function compareOp(a, op, b) {
         case '==': return a === b;
         case '!=': return a !== b;
         default:
-            if (addLog) addLog(`[!] Story flag warning: unknown operator '${op}'`);
+            console.warn(`Story flag: unknown operator '${op}'`);
             return false;
     }
 }
@@ -603,6 +604,7 @@ export function applyReputation(reputation) {
 
 /**
  * Apply setFlags (literal) and incFlags (numeric add) from a choice or step.
+ * Flags are internal, so nothing here reaches the player's log.
  */
 export function applyQuestFlagWrites(source) {
     if (!source || !state?.character?.storyline?.variables) return;
@@ -611,20 +613,18 @@ export function applyQuestFlagWrites(source) {
     if (source.setFlags) {
         for (const [key, value] of Object.entries(source.setFlags)) {
             vars[key] = value;
-            if (addLog) addLog(`📝 Story flag set: ${key} = ${value}`);
         }
     }
     if (source.incFlags) {
         for (const [key, delta] of Object.entries(source.incFlags)) {
             let current = vars[key];
             if (typeof current !== 'number') {
-                if (current !== undefined && addLog) {
-                    addLog(`[!] Story flag warning: incFlags on non-numeric '${key}', resetting to 0`);
+                if (current !== undefined) {
+                    console.warn(`Story flag: incFlags on non-numeric '${key}', resetting to 0`);
                 }
                 current = 0;
             }
             vars[key] = current + delta;
-            if (addLog) addLog(`📝 Story flag: ${key} = ${vars[key]}`);
         }
     }
 }
@@ -635,6 +635,14 @@ export function applyQuestFlagWrites(source) {
 function setAlignment(faction) {
     state.character.storyline.alignment = faction;
     if (state.worldFlags) state.worldFlags.allianceChoice = faction;
+}
+
+/**
+ * The lead enemy of a scene that leaves only the fight, or null when the player can still choose.
+ */
+function getForcedFoe(step) {
+    const encounterId = step.choices.length === 1 && step.choices[0].triggerCombat?.encounter;
+    return encounterId ? leadEnemyName(ENCOUNTERS[encounterId]) : null;
 }
 
 /**
@@ -689,7 +697,7 @@ function showBranchingChoiceDialog(questId, step) {
     }
 
     const resolvedPrompt = resolveVariantText(step.dialogTextVariants, step.dialogText) || "Choose your path:";
-    showDialog(step.dialogTitle || "Choice Required", resolvedPrompt, dialogOptions);
+    showDialog(step.dialogTitle || "Choice Required", resolvedPrompt, dialogOptions, { enemy: getForcedFoe(step), speaker: step.speaker });
 }
 
 /**
@@ -791,7 +799,7 @@ export function offerEncounter(questId) {
     showDialog(encounter.title, encounter.briefing, [
         { text: deps.theme.tToken('combatEngage'), action: () => deps.combat.startEncounter(encounterId, { questId }) },
         { text: deps.theme.tToken('combatNotYet'), action: () => addLog('The fight waits; explore to engage.') }
-    ]);
+    ], { enemy: leadEnemyName(encounter) });
 }
 
 /**

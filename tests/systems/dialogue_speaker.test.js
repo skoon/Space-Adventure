@@ -1,8 +1,10 @@
 import { initDialogueUI, showDialogue } from '../../systems/ui/dialogue-ui.js';
 import { initViewscreen, paintThumb } from '../../systems/ui/viewscreen.js';
 import { initCodex, isCodexUnlocked } from '../../systems/codex.js';
-import { ENCOUNTERS } from '../../data/encounters.js';
+import { leadEnemyName } from '../../systems/combat/encounter.js';
+import { ENCOUNTERS, RANDOM_GROUPS } from '../../data/encounters.js';
 import { npcQuestLines } from '../../data/npc_reactions.js';
+import { quests } from '../../data/quests.js';
 
 describe('Dialogue speaker identification', () => {
     let setScene;
@@ -129,5 +131,95 @@ describe('Enemies who speak', () => {
         showDialogue(line.speaker, line.text);
         expect(shown('dialogueNpcName')).not.toBe('Sector Liaison');
         expect(portrait()).not.toBeNull();
+    });
+
+    describe('a speaker the dialog names', () => {
+        test('beats whoever the title and the text mention', () => {
+            showDialogue('Report to Vance', 'Nesta is waiting too.', [], { speaker: 'Thorne' });
+            expect(shown('dialogueNpcName')).toBe('Dr. Elyse Thorne');
+        });
+
+        test('can be an enemy', () => {
+            showDialogue('Interrogation', 'He says nothing about Vance.', [], { speaker: 'Smuggler Captain' });
+            expect(shown('dialogueNpcName')).toBe('Smuggler Captain');
+            expect(shown('dialogueNpcFaction')).toBe('VOID CORSAIRS');
+            expect(shown('dialogueNpcMood')).toContain('HOSTILE');
+            expect(portrait().getAttribute('src')).toContain('enemies/corsair_raider-thumb.webp');
+        });
+
+        test('throws when nobody goes by that name', () => {
+            expect(() => showDialogue('Report', 'Text.', [], { speaker: 'Nobody' })).toThrow('Nobody');
+        });
+    });
+
+    describe('quest scenes', () => {
+        const isForcedFight = step => step.choices.length === 1 && Boolean(step.choices[0].triggerCombat);
+        const steps = Object.values(quests).flatMap(q => (q.steps || []).map((step, i) => ({ id: `${q.id} step ${i}`, step })));
+        const scenes = steps.filter(({ step }) => step.type === 'choice' && !isForcedFight(step))
+            .map(({ id, step }) => [id, step.dialogTitle, step.dialogText, step.speaker]);
+        const reports = steps.filter(({ step }) => step.dialog)
+            .map(({ id, step }) => [id, step.dialog.title, step.dialog.text, step.dialog.speaker]);
+
+        test.each(scenes)('%s "%s" shows someone who belongs there', (_id, title, text, speaker) => {
+            showDialogue(title, text, [], { speaker });
+            expect(shown('dialogueNpcName')).not.toBe('Sector Liaison');
+            expect(portrait()).not.toBeNull();
+        });
+
+        const AI = 'Ship AI (S.A.M.)';
+        test.each([
+            ['Repairs Needed', AI],
+            ['Geopolitical Choice', AI],
+            ['Who to Deliver?', AI],
+            ['Faction Alliance', AI],
+            ['Moving Forward', AI],
+            ['Interrogating the Smuggler', 'Smuggler Captain'],
+            ['Bypassing the Customs Vault', 'Envoy Nesta'],
+            ['Overclocking the Core', 'Dr. Elyse Thorne'],
+            ['Neutral Ending: Unified Coalition', 'Summit Delegates'],
+            ['Epilogue reached', AI]
+        ])('"%s" shows %s for every class', (wanted, expected) => {
+            const versions = [...scenes, ...reports].filter(([, title]) => title === wanted);
+            expect(versions).toHaveLength(4);
+            versions.forEach(([, title, text, speaker]) => {
+                showDialogue(title, text, [], { speaker });
+                expect(shown('dialogueNpcName')).toBe(expected);
+            });
+        });
+    });
+
+    describe('fight briefings', () => {
+        const NO_ART = ['Federation Patrol Cruiser'];
+        const brief = (enemy, title = 'Encounter', text = 'Hostiles ahead.') => showDialogue(title, text, [], { enemy });
+        const faction = () => document.getElementById('dialogueNpcFaction');
+
+        const offered = Object.values(ENCOUNTERS).filter(def => def.briefing).map(def => [def.id, def.title, def.briefing, leadEnemyName(def)]);
+        const met = Object.entries(RANDOM_GROUPS).filter(([place]) => place !== 'derelict').flatMap(([, groups]) => groups)
+            .map(group => [group.id, 'Encounter', `You come across hostiles: ${group.enemies.join(', ')}.`, leadEnemyName(group)]);
+
+        test.each([...offered, ...met])('%s shows who leads the fight', (_id, title, text, enemy) => {
+            brief(enemy, title, text);
+            expect(shown('dialogueNpcName')).toBe(enemy);
+            expect(shown('dialogueNpcMood')).toContain('HOSTILE');
+            if (NO_ART.includes(enemy)) expect(shown('dialogueAvatar').trim()).not.toBe('');
+            else expect(portrait()).not.toBeNull();
+        });
+
+        test('a boss uses the boss art', () => {
+            brief('The Great Sandworm');
+            expect(portrait().getAttribute('src')).toContain('enemies/sand_worm-thumb.webp');
+        });
+
+        test('corsairs and patrols show their faction; a creature has none, and the next speaker gets theirs back', () => {
+            brief('Void Corsair Reaver');
+            expect(faction().textContent).toBe('VOID CORSAIRS');
+            brief('Federation Patrol Cruiser');
+            expect(faction().textContent).toBe('FEDERATION');
+            brief('Plasmavore');
+            expect(faction().style.display).toBe('none');
+            showDialogue('Captain Vance', 'Stand down, pilot.');
+            expect(faction().style.display).toBe('');
+            expect(faction().textContent).toBe('FEDERATION');
+        });
     });
 });

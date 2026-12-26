@@ -129,6 +129,7 @@ const questEntries = {
         },
         "dialog": {
           "title": "Repairs Needed",
+          "speaker": "S.A.M.",
           "text": "This scrap will help fix the comms array. Maybe we can decode the signal."
         }
       }
@@ -166,6 +167,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Geopolitical Choice",
+        "speaker": "S.A.M.",
         "dialogText": "The data package holds corporate telemetry. Factions want it.",
         "choices": [
           {
@@ -366,6 +368,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Who to Deliver?",
+        "speaker": "S.A.M.",
         "dialogText": "Will you deliver the core to Sparky Mercer or turn it in to Captain Vance?",
         "choices": [
           {
@@ -594,6 +597,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Faction Alliance",
+        "speaker": "S.A.M.",
         "dialogText": "With the coordinates in hand, you must decide who to deliver this telemetry to. This decision will define your faction alignment.",
         "choices": [
           {
@@ -658,6 +662,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Moving Forward",
+        "speaker": "S.A.M.",
         "dialogText": "You have chosen your allegiance. Your contacts are preparing for the next phase of operations. Travel to their respective planetary outposts to continue.",
         "choices": [
           {
@@ -705,6 +710,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Interrogating the Smuggler",
+        "speaker": "Smuggler Captain",
         "dialogText": "The smuggler captain refuses to speak. How do you get the coordinates?",
         "choices": [
           {
@@ -827,6 +833,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Bypassing the Customs Vault",
+        "speaker": "Nesta",
         "dialogText": "The Federation customs office is heavily guarded. How do we get inside?",
         "choices": [
           {
@@ -884,7 +891,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Security Overload!",
-        "dialogText": "Federation troopers corner you in the vault! Fight your way out!",
+        "dialogText": "Customs drones corner you in the vault! Fight your way out!",
         "choices": [
           {
             "text": "Engage!",
@@ -951,6 +958,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Overclocking the Core",
+        "speaker": "Thorne",
         "dialogText": "The singularity core is unstable. One wrong calibration could cause a meltdown. How do you proceed?",
         "choices": [
           {
@@ -1179,6 +1187,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Neutral Ending: Unified Coalition",
+        "speaker": "Summit Delegates",
         "dialogText": "You force the factions to sign the Coalition Treaty, locking the weapons cache in a neutral vault. The Federation, Corsairs, and Syndicate form a joint council. The sector enters a golden era of peace and trade.<br><br><strong>Alignment Ending: UNIFIED COALITION</strong>",
         "choices": [
           {
@@ -1191,6 +1200,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Epilogue reached",
+        "speaker": "S.A.M.",
         "dialogText": "The war is over. Your name is written in the stars. You are now free to roam the galaxy, finish sidequests, explore derelict ships, and upgrade your vessel as a legendary Captain.",
         "choices": [
           {
@@ -1506,6 +1516,7 @@ const questEntries = {
         },
         "dialog": {
           "title": "Repairs Needed",
+          "speaker": "S.A.M.",
           "text": "This scrap will help fix the comms array. Maybe we can decode the signal."
         }
       }
@@ -1551,6 +1562,7 @@ const questEntries = {
         },
         "dialog": {
           "title": "Repairs Needed",
+          "speaker": "S.A.M.",
           "text": "This scrap will help fix the comms array. Maybe we can decode the signal."
         }
       }
@@ -1596,6 +1608,7 @@ const questEntries = {
         },
         "dialog": {
           "title": "Repairs Needed",
+          "speaker": "S.A.M.",
           "text": "This scrap will help fix the comms array. Maybe we can decode the signal."
         }
       }
@@ -1633,6 +1646,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Geopolitical Choice",
+        "speaker": "S.A.M.",
         "dialogText": "The data package holds corporate telemetry. Factions want it.",
         "choices": [
           {
@@ -1779,6 +1793,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Geopolitical Choice",
+        "speaker": "S.A.M.",
         "dialogText": "The data package holds corporate telemetry. Factions want it.",
         "choices": [
           {
@@ -1925,6 +1940,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Geopolitical Choice",
+        "speaker": "S.A.M.",
         "dialogText": "The data package holds corporate telemetry. Factions want it.",
         "choices": [
           {
@@ -2135,6 +2151,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Faction Alliance",
+        "speaker": "S.A.M.",
         "dialogText": "With the coordinates in hand, you must decide who to deliver this telemetry to. This decision will define your faction alignment.",
         "choices": [
           {
@@ -2199,6 +2216,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Moving Forward",
+        "speaker": "S.A.M.",
         "dialogText": "You have chosen your allegiance. Your contacts are preparing for the next phase of operations. Travel to their respective planetary outposts to continue.",
         "choices": [
           {
@@ -2306,6 +2324,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Faction Alliance",
+        "speaker": "S.A.M.",
         "dialogText": "With the coordinates in hand, you must decide who to deliver this telemetry to. This decision will define your faction alignment.",
         "choices": [
           {
@@ -2370,6 +2389,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Moving Forward",
+        "speaker": "S.A.M.",
         "dialogText": "You have chosen your allegiance. Your contacts are preparing for the next phase of operations. Travel to their respective planetary outposts to continue.",
         "choices": [
           {
@@ -2477,6 +2497,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Faction Alliance",
+        "speaker": "S.A.M.",
         "dialogText": "With the coordinates in hand, you must decide who to deliver this telemetry to. This decision will define your faction alignment.",
         "choices": [
           {
@@ -2541,6 +2562,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Moving Forward",
+        "speaker": "S.A.M.",
         "dialogText": "You have chosen your allegiance. Your contacts are preparing for the next phase of operations. Travel to their respective planetary outposts to continue.",
         "choices": [
           {
@@ -2588,6 +2610,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Interrogating the Smuggler",
+        "speaker": "Smuggler Captain",
         "dialogText": "The smuggler captain refuses to speak. How do you get the coordinates?",
         "choices": [
           {
@@ -2711,6 +2734,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Interrogating the Smuggler",
+        "speaker": "Smuggler Captain",
         "dialogText": "The smuggler captain refuses to speak. How do you get the coordinates?",
         "choices": [
           {
@@ -2834,6 +2858,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Interrogating the Smuggler",
+        "speaker": "Smuggler Captain",
         "dialogText": "The smuggler captain refuses to speak. How do you get the coordinates?",
         "choices": [
           {
@@ -2956,6 +2981,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Bypassing the Customs Vault",
+        "speaker": "Nesta",
         "dialogText": "The Federation customs office is heavily guarded. How do we get inside?",
         "choices": [
           {
@@ -3013,7 +3039,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Security Overload!",
-        "dialogText": "Federation troopers corner you in the vault! Fight your way out!",
+        "dialogText": "Customs drones corner you in the vault! Fight your way out!",
         "choices": [
           {
             "text": "Engage!",
@@ -3078,6 +3104,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Bypassing the Customs Vault",
+        "speaker": "Nesta",
         "dialogText": "The Federation customs office is heavily guarded. How do we get inside?",
         "choices": [
           {
@@ -3135,7 +3162,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Security Overload!",
-        "dialogText": "Federation troopers corner you in the vault! Fight your way out!",
+        "dialogText": "Customs drones corner you in the vault! Fight your way out!",
         "choices": [
           {
             "text": "Engage!",
@@ -3200,6 +3227,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Bypassing the Customs Vault",
+        "speaker": "Nesta",
         "dialogText": "The Federation customs office is heavily guarded. How do we get inside?",
         "choices": [
           {
@@ -3257,7 +3285,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Security Overload!",
-        "dialogText": "Federation troopers corner you in the vault! Fight your way out!",
+        "dialogText": "Customs drones corner you in the vault! Fight your way out!",
         "choices": [
           {
             "text": "Engage!",
@@ -3324,6 +3352,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Overclocking the Core",
+        "speaker": "Thorne",
         "dialogText": "The singularity core is unstable. One wrong calibration could cause a meltdown. How do you proceed?",
         "choices": [
           {
@@ -3450,6 +3479,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Overclocking the Core",
+        "speaker": "Thorne",
         "dialogText": "The singularity core is unstable. One wrong calibration could cause a meltdown. How do you proceed?",
         "choices": [
           {
@@ -3576,6 +3606,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Overclocking the Core",
+        "speaker": "Thorne",
         "dialogText": "The singularity core is unstable. One wrong calibration could cause a meltdown. How do you proceed?",
         "choices": [
           {
@@ -3804,6 +3835,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Neutral Ending: Unified Coalition",
+        "speaker": "Summit Delegates",
         "dialogText": "You force the factions to sign the Coalition Treaty, locking the weapons cache in a neutral vault. The Federation, Corsairs, and Syndicate form a joint council. The sector enters a golden era of peace and trade.<br><br><strong>Alignment Ending: UNIFIED COALITION</strong>",
         "choices": [
           {
@@ -3816,6 +3848,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Epilogue reached",
+        "speaker": "S.A.M.",
         "dialogText": "The war is over. Your name is written in the stars. You are now free to roam the galaxy, finish sidequests, explore derelict ships, and upgrade your vessel as a legendary Captain.",
         "choices": [
           {
@@ -3966,6 +3999,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Neutral Ending: Unified Coalition",
+        "speaker": "Summit Delegates",
         "dialogText": "You force the factions to sign the Coalition Treaty, locking the weapons cache in a neutral vault. The Federation, Corsairs, and Syndicate form a joint council. The sector enters a golden era of peace and trade.<br><br><strong>Alignment Ending: UNIFIED COALITION</strong>",
         "choices": [
           {
@@ -3978,6 +4012,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Epilogue reached",
+        "speaker": "S.A.M.",
         "dialogText": "The war is over. Your name is written in the stars. You are now free to roam the galaxy, finish sidequests, explore derelict ships, and upgrade your vessel as a legendary Captain.",
         "choices": [
           {
@@ -4128,6 +4163,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Neutral Ending: Unified Coalition",
+        "speaker": "Summit Delegates",
         "dialogText": "You force the factions to sign the Coalition Treaty, locking the weapons cache in a neutral vault. The Federation, Corsairs, and Syndicate form a joint council. The sector enters a golden era of peace and trade.<br><br><strong>Alignment Ending: UNIFIED COALITION</strong>",
         "choices": [
           {
@@ -4140,6 +4176,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Epilogue reached",
+        "speaker": "S.A.M.",
         "dialogText": "The war is over. Your name is written in the stars. You are now free to roam the galaxy, finish sidequests, explore derelict ships, and upgrade your vessel as a legendary Captain.",
         "choices": [
           {
@@ -4237,6 +4274,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Who to Deliver?",
+        "speaker": "S.A.M.",
         "dialogText": "Will you deliver the core to Sparky Mercer or turn it in to Captain Vance?",
         "choices": [
           {
@@ -4380,6 +4418,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Who to Deliver?",
+        "speaker": "S.A.M.",
         "dialogText": "Will you deliver the core to Sparky Mercer or turn it in to Captain Vance?",
         "choices": [
           {
@@ -4523,6 +4562,7 @@ const questEntries = {
       {
         "type": "choice",
         "dialogTitle": "Who to Deliver?",
+        "speaker": "S.A.M.",
         "dialogText": "Will you deliver the core to Sparky Mercer or turn it in to Captain Vance?",
         "choices": [
           {

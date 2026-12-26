@@ -282,6 +282,14 @@ describe('finales', () => {
 });
 
 describe('scripted fights', () => {
+    test('the customs vault scene names the drones that attack, as the fight does', () => {
+        const scenes = Object.values(quests).flatMap(q => q.steps || [])
+            .filter(step => step.choices?.some(c => c.triggerCombat?.encounter === 'act2_cor_security_overload'));
+        expect(scenes).toHaveLength(CLASS_SUFFIXES.length);
+        expect(ENCOUNTERS.act2_cor_security_overload.briefing).toContain('customs drones');
+        scenes.forEach(step => expect(step.dialogText.toLowerCase()).toContain('customs drones'));
+    });
+
     test.each(SCRIPTED)('%s is written out: 2-3 enemies, intro, a beat, one environment action, win and loss flags', (id) => {
         const def = ENCOUNTERS[id];
         expect(def.enemies.length).toBeGreaterThanOrEqual(2);

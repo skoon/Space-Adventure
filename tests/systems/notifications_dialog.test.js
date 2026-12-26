@@ -11,6 +11,7 @@ describe('showDialog options in the narrative overlay', () => {
         document.body.innerHTML = `
             <div id="dialogueOverlay" style="display: none;">
                 <div class="dialogue-container"></div>
+                <div id="dialogueNpcName"></div>
                 <div id="dialogueTitleText"></div>
                 <div id="dialogueTextBody"></div>
                 <div id="dialogueChoicesList"></div>
@@ -31,6 +32,11 @@ describe('showDialog options in the narrative overlay', () => {
 
         expect(action).toHaveBeenCalledTimes(1);
         expect(overlay().style.display).toBe('none');
+    });
+
+    test('the enemy a dialog is about gets the portrait, whoever the text names', () => {
+        showDialog('The Scout', 'It circles the signal source.', [{ text: 'Engage' }], { enemy: 'Xenobot' });
+        expect(document.getElementById('dialogueNpcName').textContent).toBe('Xenobot');
     });
 
     test('an option with no action closes the dialogue', () => {

@@ -2,7 +2,7 @@ jest.mock('../../data/encounters.js', () => ({
     ENCOUNTERS: {
         fx_fight: { id: 'fx_fight', title: 'Hangar Ambush', briefing: 'Reavers block the hangar.', enemies: ['Xenobot'] },
         fx_before: { id: 'fx_before', title: 'Guard Post', briefing: 'Guards stand between you and the door.', enemies: ['Xenobot'] },
-        fx_choice: { id: 'fx_choice', title: 'Betrayal', briefing: 'He draws.', enemies: ['Xenobot'] },
+        fx_choice: { id: 'fx_choice', title: 'Betrayal', briefing: 'He draws.', enemies: ['Xenobot', 'Void Corsair Reaver'], leader: { enemy: 1, hp: 1, attack: 1 } },
         fx_untitled: { id: 'fx_untitled', briefing: 'no title', enemies: ['Xenobot'] },
         fx_nobrief: { id: 'fx_nobrief', title: 'No briefing', enemies: ['Xenobot'] }
     }
@@ -66,9 +66,10 @@ describe('quest encounter support', () => {
     test('an encounter step offers Engage / Not yet; Engage starts the encounter with questId', () => {
         setup(basicQuests());
         acceptQuest('q');
-        const [title, text, options] = lastDialog();
+        const [title, text, options, portrait] = lastDialog();
         expect(title).toBe('Hangar Ambush');
         expect(text).toBe('Reavers block the hangar.');
+        expect(portrait).toEqual({ enemy: 'Xenobot' });
         expect(options.map(o => o.text)).toEqual(['T:combatEngage', 'T:combatNotYet']);
 
         options[1].action();
@@ -313,6 +314,21 @@ describe('quest encounter support', () => {
 
         beforeEach(() => jest.useFakeTimers());
         afterEach(() => jest.useRealTimers());
+
+        test('a scene that leaves only the fight shows its lead enemy', () => {
+            setup(quests());
+            acceptQuest('q');
+            expect(lastDialog()[3]).toEqual({ enemy: 'Void Corsair Reaver' });
+        });
+
+        test('a scene with another way out keeps its own speaker', () => {
+            const withChoice = quests();
+            withChoice.q.steps[0].speaker = 'Nesta';
+            withChoice.q.steps[0].choices.push({ text: 'Walk away', nextStepIndex: 1 });
+            setup(withChoice);
+            acceptQuest('q');
+            expect(lastDialog()[3]).toEqual({ enemy: null, speaker: 'Nesta' });
+        });
 
         test('consequences applied, encounter started, next step offered only after resolveEncounterStep', () => {
             setup(quests());

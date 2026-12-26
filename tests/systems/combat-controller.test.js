@@ -67,6 +67,12 @@ const ENCOUNTERS = {
         id: 'story_lose', enemies: ['Slayer'], faction: null,
         onLose: { speaker: 'reaver', text: 'Too slow.', setFlags: { reaver_escaped: true }, reputation: { corsairs: -2 } }
     },
+    narrated_lose: { id: 'narrated_lose', enemies: ['Pest', 'Slayer'], faction: null, onLose: { text: 'You crawl away.' } },
+    blast_lose: { id: 'blast_lose', enemies: ['Bomb'], faction: null, onLose: { text: 'You crawl away.' } },
+    led_lose: {
+        id: 'led_lose', enemies: ['Pest', 'Slayer'], leader: { enemy: 1, hp: 1, attack: 1 }, faction: null,
+        onLose: { text: 'You crawl away.' }
+    },
     plain_lose: { id: 'plain_lose', enemies: ['Slayer'], faction: null },
     spare_then_lose: { id: 'spare_then_lose', enemies: ['Deserter', 'Slayer'], faction: 'corsairs' },
     deserter: { id: 'deserter', enemies: ['Deserter'], faction: 'corsairs' },
@@ -537,7 +543,7 @@ describe('losing', () => {
         setup();
         startEncounter('story_lose', { questId: 'q9' });
         endTurn();
-        expect(deps.ui.showDialogue).toHaveBeenCalledWith('reaver', 'Too slow.', expect.any(Array));
+        expect(deps.ui.showDialogue).toHaveBeenCalledWith('reaver', 'Too slow.', expect.any(Array), { enemy: null });
         expect(deps.quests.applyQuestFlagWrites).toHaveBeenCalledWith({ setFlags: { reaver_escaped: true } });
         expect(deps.quests.applyReputation).toHaveBeenCalledWith({ corsairs: -2 });
         expect(deps.state.character.hp).toBe(50);
@@ -553,6 +559,42 @@ describe('losing', () => {
         expect(deps.quests.resolveEncounterStep).toHaveBeenCalledWith('q9', 'lose', 'story_lose');
         expect(deps.ui.hideDialogue.mock.invocationCallOrder[0])
             .toBeLessThan(deps.quests.resolveEncounterStep.mock.invocationCallOrder[0]);
+    });
+
+    describe('a loss nobody speaks for shows the enemy that won', () => {
+        const loseTo = (id, defeated = []) => {
+            setup();
+            startEncounter(id);
+            defeated.forEach(i => { deps.state.combat.enemies[i].defeated = true; });
+            deps.state.combat.player.hp = 1;
+            endTurn();
+            return deps.ui.showDialogue.mock.calls.at(-1);
+        };
+
+        test('the first enemy still standing', () => {
+            expect(loseTo('narrated_lose')).toEqual(['Narrator', 'You crawl away.', expect.any(Array), { enemy: 'Pest' }]);
+        });
+
+        test('not one the player already beat', () => {
+            expect(loseTo('narrated_lose', [0])[3]).toEqual({ enemy: 'Slayer' });
+        });
+
+        test('the leader, while standing', () => {
+            expect(loseTo('led_lose')[3]).toEqual({ enemy: 'Slayer' });
+        });
+
+        test('the survivor once the leader is beaten', () => {
+            expect(loseTo('led_lose', [1])[3]).toEqual({ enemy: 'Pest' });
+        });
+
+        test('the enemy whose dying blast killed the player', () => {
+            setup();
+            startEncounter('blast_lose');
+            deps.state.combat.player.hp = 1;
+            attack();
+            expect(deps.state.combat).toBeNull();
+            expect(deps.ui.showDialogue.mock.calls.at(-1)[3]).toEqual({ enemy: 'Bomb' });
+        });
     });
 
     test('with onLose and no questId: Continue only closes the dialogue', () => {
@@ -786,9 +828,10 @@ describe('random encounters', () => {
     test('shows the situation card with the enemies and the options', () => {
         setup();
         startRandomEncounter();
-        const [title, html] = deps.ui.showDialog.mock.calls[0];
+        const [title, html, , portrait] = deps.ui.showDialog.mock.calls[0];
         expect(title).toEqual(expect.any(String));
         expect(html).toContain('2 x Grunt');
+        expect(portrait).toEqual({ enemy: 'Grunt' });
         expect(optionLabels()).toEqual(['Fight', 'Sneak past', 'Talk them down', 'Pay 20 credits']);
         expect(deps.state.combat).toBeNull();
     });

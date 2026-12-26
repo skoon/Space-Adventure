@@ -5,6 +5,7 @@ import {
     createCombat, applyPlayerAction, endPlayerTurn as engineEndPlayerTurn, setTarget as engineSetTarget, resolveChoice
 } from './combat/engine.js';
 import { getSituationOptions, resolveSituation, avoidXp } from './combat/situation.js';
+import { leadEnemyName } from './combat/encounter.js';
 import { weaponDamageType } from './combat/damage.js';
 import { isLiving } from './combat/actions.js';
 import { visibleIntent } from './combat/intents.js';
@@ -249,7 +250,8 @@ export function startRandomEncounter() {
         standing: context.standing, credits: context.credits, level: context.level, hazardLevel: context.hazardLevel
     });
     deps.ui.showDialog('Encounter', `<p>You come across hostiles: ${rosterOf(group).join(', ')}.</p><p>What do you do?</p>`,
-        options.map(option => ({ text: situationLabel(option), disabled: !option.enabled, action: () => chooseSituation(group, option.id) })));
+        options.map(option => ({ text: situationLabel(option), disabled: !option.enabled, action: () => chooseSituation(group, option.id) })),
+        { enemy: leadEnemyName(group) });
 }
 
 // --- Random encounter situation ---------------------------------------------
@@ -551,15 +553,24 @@ const halveHp = () => {
     character.hp = Math.floor(character.maxHp * LOSS_HP_FRACTION);
 };
 
+// The enemy that beat the player: the leader or the first one still standing.
+// None stands when the last one took the player down with it.
+function victorName({ enemies }) {
+    const standing = enemies.filter(isLiving);
+    const candidates = standing.length > 0 ? standing : enemies;
+    return (candidates.find(e => e.isLeader) || candidates[0]).name;
+}
+
 // The loss text is the story branch: whatever the quest opens next waits until the player has read it.
-function applyScriptedLoss(onLose, afterRead) {
+function applyScriptedLoss(combat, afterRead) {
+    const { onLose } = combat;
     deps.ui.showDialogue(onLose.speaker || 'Narrator', onLose.text, [{
         text: deps.theme.tToken('combatContinue'),
         action: () => {
             deps.ui.hideDialogue();
             afterRead();
         }
-    }]);
+    }], { enemy: onLose.speaker ? null : victorName(combat) });
     writeFlags(onLose);
     halveHp();
     returnToExploring();
@@ -584,7 +595,7 @@ function applyLoss(combat, settleQuest) {
         return 'lose';
     }
     if (!combat.onLose) return applySetback();
-    applyScriptedLoss(combat.onLose, () => settleQuest('lose'));
+    applyScriptedLoss(combat, () => settleQuest('lose'));
     return null;
 }
 
