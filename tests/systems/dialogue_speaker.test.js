@@ -1,4 +1,8 @@
 import { initDialogueUI, showDialogue } from '../../systems/ui/dialogue-ui.js';
+import { initViewscreen, paintThumb } from '../../systems/ui/viewscreen.js';
+import { initCodex, isCodexUnlocked } from '../../systems/codex.js';
+import { ENCOUNTERS } from '../../data/encounters.js';
+import { npcQuestLines } from '../../data/npc_reactions.js';
 
 describe('Dialogue speaker identification', () => {
     let setScene;
@@ -55,5 +59,75 @@ describe('Dialogue speaker identification', () => {
 
     test('keyword priority order is preserved (named NPC beats AI)', () => {
         expect(speakerFor('Captain Vance', 'Ask the AI for a status report.')).toBe('vance');
+    });
+
+    describe('whoever the title names speaks, whoever else the line mentions', () => {
+        const reported = npcQuestLines.mercer.gambleDone.variants.find(v => v.showIf.flag === 'sparky_reported').text;
+
+        test.each([
+            ["Jax 'Sparky' Mercer", reported, 'mercer'],
+            ['Envoy Nesta', 'Vance will not like this.', 'nesta'],
+            ['Dr. Elyse Thorne', 'Nesta sent her crew again.', 'thorne']
+        ])('%s', (title, text, expected) => {
+            expect(speakerFor(title, text)).toBe(expected);
+        });
+    });
+});
+
+describe('Enemies who speak', () => {
+    let setScene;
+    const shown = (id) => document.getElementById(id).textContent;
+    const portrait = () => document.querySelector('#dialogueAvatar img');
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        document.body.innerHTML = `<div id="dialogueOverlay"><div class="dialogue-container"></div><div id="dialogueNpcPanel"></div>
+            <div id="dialogueAvatar"></div><div id="dialogueNpcName"></div><div id="dialogueNpcFaction"></div><div id="dialogueNpcMood"></div></div>`;
+        initViewscreen({});
+        setScene = jest.fn();
+        initDialogueUI({ state: { character: null }, ui: { updateUI: jest.fn(), setScene, paintThumb } });
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    test.each([
+        ['Overlord Xylar', 'bosses/overlord_xylar-thumb.webp'],
+        ['Corsair Reaver', 'enemies/corsair_raider-thumb.webp'],
+        ['Vault Security', 'enemies/security_sentinel-thumb.webp']
+    ])('%s has their own name, portrait and a hostile mood', (name, art) => {
+        showDialogue(name, 'You should not have come here.');
+        expect(shown('dialogueNpcName')).toBe(name);
+        expect(portrait().getAttribute('src')).toContain(art);
+        expect(shown('dialogueNpcMood')).toContain('HOSTILE');
+        expect(shown('dialogueNpcFaction')).not.toBe('INDEPENDENT');
+    });
+
+    test('Xylar keeps his face when his line names Vance', () => {
+        showDialogue('Overlord Xylar', 'Tell Vance I am dead.');
+        expect(shown('dialogueNpcName')).toBe('Overlord Xylar');
+    });
+
+    test('hearing Xylar does not unlock his codex entry; meeting Vance unlocks his', () => {
+        initCodex({ state: {} });
+        showDialogue('Overlord Xylar', 'Kneel.');
+        showDialogue('Captain Vance', 'Stand down, pilot.');
+        expect(isCodexUnlocked('overlord_xylar')).toBe(false);
+        expect(isCodexUnlocked('vance')).toBe(true);
+    });
+
+    test('the viewscreen keeps the scene of the fight', () => {
+        showDialogue('Overlord Xylar', 'Kneel.');
+        expect(setScene).not.toHaveBeenCalled();
+    });
+
+    const spoken = Object.values(ENCOUNTERS).flatMap(({ id, intro, onLose }) =>
+        [['opens', intro], ['is lost', onLose]].filter(([, line]) => line?.speaker).map(([when, line]) => [id, when, line]));
+
+    test.each(spoken)('%s: whoever speaks when the fight %s is not the generic liaison', (_id, _when, line) => {
+        showDialogue(line.speaker, line.text);
+        expect(shown('dialogueNpcName')).not.toBe('Sector Liaison');
+        expect(portrait()).not.toBeNull();
     });
 });

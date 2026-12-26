@@ -59,7 +59,7 @@ export const cutscenes = {
         emoji: "⚠️",
         sceneKind: "npc",
         sceneId: "ai",
-        text: "Warning! High-energy gravimetric anomaly detected directly ahead. A colossal dreadnought is decloaking!",
+        text: "The smugglers' trail ends here, at the old weapon depot. Warning! Power surge inside. Dormant war machines are waking up!",
         sfx: "alarm_siren",
         music: "combat"
       },
@@ -68,7 +68,7 @@ export const cutscenes = {
         emoji: "😈",
         sceneKind: "boss",
         sceneId: "boss_terra",
-        text: "You have flown straight into the lion's maw, Federation pawn. Terra Prime belongs to the conquerors!",
+        text: "You have walked straight into the lion's maw, Federation pawn. Terra Prime belongs to the conquerors!",
         sfx: "heavy_thud",
         music: "combat"
       },
@@ -77,7 +77,7 @@ export const cutscenes = {
         emoji: "⚔️",
         sceneKind: "boss",
         sceneId: "boss_terra",
-        text: "Prepare your ship for destruction. Not even your ashes will escape my Annihilation Beam!",
+        text: "Rise, my war machines! Not even your ashes will escape my Annihilation Beam!",
         sfx: "laser_charge",
         music: "combat"
       }

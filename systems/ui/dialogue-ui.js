@@ -78,6 +78,36 @@ const NPCS = {
 };
 
 /**
+ * Enemies who speak, by the exact name data/encounters.js gives the speaker.
+ * `art` points into data/imagery.js; the Reaver and the vault have no art of their own.
+ */
+const ENEMIES = {
+    "Overlord Xylar": {
+        key: "overlord_xylar",
+        faction: "Mercenary Army",
+        avatar: "😈",
+        factionClass: "text-red-400 border-red-900/50",
+        art: { kind: "boss", id: "boss_terra" }
+    },
+    "Corsair Reaver": {
+        key: "corsair_reaver",
+        faction: "Void Corsairs",
+        avatar: "🏴‍☠️",
+        factionClass: "text-red-400 border-red-900/50",
+        art: { kind: "enemy", id: "Void Corsair Raider" }
+    },
+    "Vault Security": {
+        key: "vault_security",
+        faction: "Federation",
+        avatar: "🚨",
+        factionClass: "text-blue-400 border-blue-900/50",
+        art: { kind: "enemy", id: "Security Sentinel" }
+    }
+};
+
+const HOSTILE_MOOD = { label: "Hostile", emoji: "😡", colorClass: "mood-hostile" };
+
+/**
  * Initialize the dialogue UI module
  */
 export function initDialogueUI(dependencies) {
@@ -96,11 +126,11 @@ function hasWord(text, keyword) {
 }
 
 /**
- * Automatically determine the speaker based on dialogue title and text
+ * The friendly character a text names, or null
  */
-function identifySpeaker(title, text) {
-    const combined = `${title} ${text}`.toLowerCase();
-    
+function findNpc(text) {
+    const combined = text.toLowerCase();
+
     if (hasWord(combined, "vance")) {
         return { ...NPCS.vance, key: "vance" };
     }
@@ -128,8 +158,18 @@ function identifySpeaker(title, text) {
     if (hasWord(combined, "ai") || hasWord(combined, "computer") || hasWord(combined, "assistant") || hasWord(combined, "s.a.m.")) {
         return { ...NPCS.ai, key: "ai" };
     }
-    
-    return { ...NPCS.generic, key: "generic" };
+
+    return null;
+}
+
+/**
+ * Determine the speaker: an enemy by name, else whoever the title names, else whoever the text names
+ */
+function identifySpeaker(title, text) {
+    if (Object.hasOwn(ENEMIES, title)) return { ...ENEMIES[title], name: title, isEnemy: true };
+
+    const npc = findNpc(title) || findNpc(text) || { ...NPCS.generic, key: "generic" };
+    return { ...npc, art: { kind: "npc", id: npc.key } };
 }
 
 /**
@@ -154,7 +194,7 @@ function getMood(npcKey) {
     const disp = state.character.npcs[npcKey].disposition || 0;
     
     if (disp <= -30) {
-        return { label: "Hostile", emoji: "😡", colorClass: "mood-hostile" };
+        return HOSTILE_MOOD;
     } else if (disp <= 15) {
         return { label: "Neutral", emoji: "😐", colorClass: "mood-neutral" };
     } else if (disp <= 50) {
@@ -190,9 +230,9 @@ export function showDialogue(title, text, options = []) {
 
     // Identify speaker and active mood
     const speaker = identifySpeaker(title, text);
-    unlockCodexEntry(speaker.key);
+    if (!speaker.isEnemy) unlockCodexEntry(speaker.key); // an enemy's entry is earned by beating them
     getAudioManager()?.playVoice(speaker.key);
-    const mood = getMood(speaker.key);
+    const mood = speaker.isEnemy ? HOSTILE_MOOD : getMood(speaker.key);
 
     // Update left panel (NPC info)
     const npcAvatar = document.getElementById("dialogueAvatar");
@@ -202,12 +242,13 @@ export function showDialogue(title, text, options = []) {
     
     if (npcAvatar) {
         if (deps && deps.ui && deps.ui.paintThumb) {
-            deps.ui.paintThumb(npcAvatar, 'npc', speaker.key, speaker.avatar, speaker.name);
+            deps.ui.paintThumb(npcAvatar, speaker.art.kind, speaker.art.id, speaker.avatar, speaker.name);
         } else {
             npcAvatar.textContent = speaker.avatar;
         }
     }
-    if (deps && deps.ui && deps.ui.setScene) {
+    // An enemy speaks during their fight, which already has its own scene.
+    if (!speaker.isEnemy && deps && deps.ui && deps.ui.setScene) {
         deps.ui.setScene({ kind: 'npc', id: speaker.key, label: speaker.name, sub: speaker.faction, emoji: speaker.avatar });
     }
     if (npcName) npcName.textContent = t(speaker.name);

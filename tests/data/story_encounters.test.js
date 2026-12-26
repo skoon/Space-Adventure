@@ -3,6 +3,7 @@ import { quests } from '../../data/quests.js';
 import { ENCOUNTERS, RANDOM_GROUPS } from '../../data/encounters.js';
 import { COMPANIONS } from '../../data/companions.js';
 import { enemies, bosses } from '../../data/enemies.js';
+import { cutscenes } from '../../data/cutscenes.js';
 
 const X = 'Xenobot';
 const R = 'Void Corsair Reaver';
@@ -254,6 +255,16 @@ describe('finales', () => {
         const cloaked = alpha.phases.findIndex(p => p.name === 'Cloaked' && p.hiddenIntent);
         expect(cloaked).toBeGreaterThanOrEqual(0);
         expect(nonEmptyString(ENCOUNTERS.act3_summit_guardian.phaseLines[cloaked + 1].text)).toBe(true);
+    });
+
+    test("Xylar's cutscene is set where his fight is: on foot in the weapon depot, with his war machines", () => {
+        const { briefing } = ENCOUNTERS.act2_fed_finale;
+        const spoken = cutscenes[template('Overlord Xylar').cutscene].beats.map(beat => beat.text).join(' ');
+        ['weapon depot', 'war machines'].forEach(detail => {
+            expect(briefing).toContain(detail);
+            expect(spoken).toContain(detail);
+        });
+        expect(spoken).not.toMatch(/dreadnought|cloak|flown|\bships?\b/i);
     });
 
     test('Xylar offers one deal: a text, a phase to open at, and an accept that ends the fight', () => {
