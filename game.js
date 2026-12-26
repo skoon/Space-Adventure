@@ -168,7 +168,7 @@ function initializeGame() {
   // Initialize UI first (needed by other modules)
   initUI({
     ...deps,
-    equipment: { getEffectiveStats: () => ({ attack: 0, defense: 0 }), equipItem }, // Placeholder stats, real function
+    equipment: { getEffectiveStats: () => ({ attack: 0, defense: 0, critChance: 0, evasion: 0 }), equipItem }, // Placeholder stats, real function
     character: { getCharacterAvatar: () => "👤", useHealItem }, // Placeholder avatar, real function
     shop: { getItemPrice, getItemSellPrice, buyItem, sellItem, orderItem }
   });

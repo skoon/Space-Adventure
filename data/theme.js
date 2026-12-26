@@ -6,6 +6,8 @@ export const theme = {
     gameTitle: "Galactic Odyssey",
     currency: "Credits",
     currencyAbbrev: "CR",
+    critAbbrev: "CRIT",
+    evasionAbbrev: "EVADE",
     hudHull: "Hull",
     hudEnergy: "Energy",
     hudXp: "XP",

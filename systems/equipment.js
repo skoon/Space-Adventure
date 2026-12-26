@@ -4,6 +4,8 @@
  */
 
 import { checkAchievement } from './achievements.js';
+import { getPassiveBonus } from './skills.js';
+import { getCritChance, getEvasion } from './combat/player-chances.js';
 
 // State object reference
 let state;
@@ -63,12 +65,16 @@ export function getGearStats() {
 }
 
 /**
- * Get effective stats: gear stats plus old-engine status buffs
+ * Get effective stats: gear stats plus passive bonuses (skills, specializations, crew directive, mod chips)
+ * and old-engine status buffs. The combat controller adds the same bonuses to the gear stats.
+ * critChance and evasion are shares of 1.
  */
 export function getEffectiveStats() {
-    if (!state.character) return { attack: 0, defense: 0 };
+    if (!state.character) return { attack: 0, defense: 0, critChance: 0, evasion: 0 };
 
     let { attack, defense } = getGearStats();
+    attack += getPassiveBonus('attack');
+    defense += getPassiveBonus('defense');
 
     // Add status effects
     const attackBuff = state.playerStatusEffects.find(e => e.type === "attackBoost")?.value || 0;
@@ -77,7 +83,10 @@ export function getEffectiveStats() {
     attack += attackBuff;
     defense += defenseBuff;
 
-    return { attack, defense };
+    return {
+        attack, defense,
+        critChance: getCritChance(state.character, getPassiveBonus), evasion: getEvasion(state.character, getPassiveBonus)
+    };
 }
 
 /**

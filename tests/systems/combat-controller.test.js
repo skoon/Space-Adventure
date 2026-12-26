@@ -971,7 +971,7 @@ describe('fix round 1', () => {
         expect(dirty.attack).toBe(clean.attack);
         expect(clean).toMatchObject({ attack: 19, defense: 8 });
         // getEffectiveStats keeps the status buffs but no longer applies the old stance modifiers.
-        expect(getEffectiveStats()).toEqual({ attack: 19 + 9, defense: 8 + 7 });
+        expect(getEffectiveStats()).toMatchObject({ attack: 19 + 9, defense: 8 + 7 });
     });
 
     test('a loss still writes the flags and reputation from mid-fight surrender choices', () => {

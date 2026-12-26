@@ -49,7 +49,7 @@ const SKILL_ORDER = {
     Rogue: ['rogue_lethality', 'rogue_evasion', 'rogue_opportunist', 'rogue_shadowstrike'],
     Scientist: ['sci_energymatrix', 'sci_overload_boost', 'sci_overload', 'sci_fieldmedic']
 };
-// Mirrors CRIT_BASE in systems/combat-controller.js.
+// Mirrors CRIT_BASE in systems/combat/player-chances.js.
 const CRIT_BASE = { Warrior: 0.15, Rogue: 0.25, Scientist: 0.15 };
 
 // --- The player ---------------------------------------------------------------

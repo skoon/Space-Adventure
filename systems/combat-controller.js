@@ -8,18 +8,15 @@ import { getSituationOptions, resolveSituation, avoidXp } from './combat/situati
 import { weaponDamageType } from './combat/damage.js';
 import { isLiving } from './combat/actions.js';
 import { visibleIntent } from './combat/intents.js';
+import { getCritChance, getEvasion } from './combat/player-chances.js';
 import { formatEvent } from './combat-log.js';
 
 const ATTRIBUTES = ['strength', 'agility', 'intelligence', 'charisma'];
 const AMBUSH_ENCOUNTERS = {
     corsairs: 'ambush_corsairs', federation: 'ambush_federation', corsair_bounty_hunter: 'ambush_bounty_hunter'
 };
-const EVASION_CAP = 0.35;
-const SYNAPTIC_EVASION = 0.05;
 const PLATING_REDUCTION = 0.1;
 const TARGETING_CRIT_BONUS = 0.5;
-const CRIT_BASE = { Rogue: 0.25 };
-const CRIT_BASE_DEFAULT = 0.15;
 
 const SITUATION_LABEL_KEYS = {
     fight: 'combatFight', sneak: 'combatSneak', talk: 'combatTalk', pay: 'combatPay', wave: 'combatWaveThrough'
@@ -79,14 +76,13 @@ function companionContext() {
 function playerContext(gear, bonus) {
     const { character } = deps.state;
     const stats = deps.equipment.getGearStats();
-    const evasion = bonus('dodgeChance') + (gear.nervous === 'synaptic_accelerator' ? SYNAPTIC_EVASION : 0);
     return {
         hp: character.hp, maxHp: character.maxHp,
         attack: stats.attack + bonus('attack'), defense: stats.defense + bonus('defense'),
         maxAp: character.maxAp || 3,
-        critChance: (CRIT_BASE[character.role] || CRIT_BASE_DEFAULT) + bonus('critChance'),
+        critChance: getCritChance(character, bonus),
         critMultiplierBonus: gear.head === 'targeting_matrix' ? TARGETING_CRIT_BONUS : 0,
-        evasion: Math.min(EVASION_CAP, evasion),
+        evasion: getEvasion(character, bonus),
         damageReduction: gear.torso === 'subdermal_plating' ? PLATING_REDUCTION : 0,
         damageType: weaponDamageType(deps.data.items, character.equipment.weapon)
     };

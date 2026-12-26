@@ -132,7 +132,10 @@ const renderCache = {
         xpToNext: null,
         credits: null,
         attack: null,
-        defense: null
+        defense: null,
+        critChance: null,
+        evasion: null,
+        maxAp: null
     },
     equipment: {
         weapon: null,
@@ -154,7 +157,7 @@ export function initUI(dependencies) {
 
     // Reset render cache
     renderCache.character = { name: null, level: null, race: null, role: null, avatar: null };
-    renderCache.stats = { hp: null, maxHp: null, xp: null, xpToNext: null, credits: null, attack: null, defense: null };
+    renderCache.stats = { hp: null, maxHp: null, xp: null, xpToNext: null, credits: null, attack: null, defense: null, critChance: null, evasion: null, maxAp: null };
     renderCache.equipment = { weapon: null, armor: null, accessory: null };
     renderCache.orders = 0;
     currentOperationsTab = 'cargo';
@@ -503,6 +506,24 @@ function updateStats() {
         if (elements.characterDef) elements.characterDef.textContent = stats.defense;
         renderCache.stats.defense = stats.defense;
     }
+
+    updateChance("critChance", "characterCrit", stats.critChance);
+    updateChance("evasion", "characterEvasion", stats.evasion);
+
+    // AP refills every round of a fight, so only the amount per round means anything here.
+    const maxAp = char.maxAp || 3;
+    if (renderCache.stats.maxAp !== maxAp) {
+        const apEl = document.getElementById("characterMaxAp");
+        if (apEl) apEl.textContent = maxAp;
+        renderCache.stats.maxAp = maxAp;
+    }
+}
+
+function updateChance(stat, elementId, chance) {
+    if (renderCache.stats[stat] === chance) return;
+    const el = document.getElementById(elementId);
+    if (el) el.textContent = `${Math.round(chance * 100)}%`;
+    renderCache.stats[stat] = chance;
 }
 
 function updateBars() {
